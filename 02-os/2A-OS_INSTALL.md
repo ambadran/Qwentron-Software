@@ -2,14 +2,8 @@
 
 **Why this OS:** it works on this stack and is the de-facto standard server-OS choice. No other OS has been tested or considered — this guide is Ubuntu-24.04-specific.
 
-## You need in hand
-- Bootable USB with Ubuntu Server 24.04 LTS
-- HDMI display (temporary — removable after this phase)
-- Keyboard with separate F2 + ESC keys (keep connected until Phase 3 is verified)
-- Ethernet cable (internet for install, updates, and NetBird)
-
 ## Install
-Follow the standard Ubuntu Server installer. Only two non-default choices:
+Boot from the USB (prerequisites are in `1A-BIOS_SETUP.md`) and follow the standard Ubuntu Server installer. Only two non-default choices:
 
 | Step | Choice | Why |
 |---|---|---|

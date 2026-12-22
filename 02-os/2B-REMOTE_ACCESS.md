@@ -2,32 +2,35 @@
 
 **Goal:** the server is reachable from anywhere in the world via key-only SSH over NetBird VPN, with **no inbound ports on the router**. After this phase, the display and keyboard come off.
 
-## 1. From your local machine (Linux PC on the same LAN)
+**Assumption:** you connect from your own Unix/Linux machine on the same network as the server — your daily-driver PC, a laptop (including a MacBook running Linux), or another server. This guide does not cover Windows clients.
+
+## 1. From your machine
 ```bash
 ssh-keygen -R <server's static IP>
 ```
-⚠ Correction: the original build notes have `ssh-keygen -f "$HOME/.ssh/known_hosts -R <ip>` — that mashes together the syntax of two commands. The form above is correct: it removes any stale host key for that address from `~/.ssh/known_hosts` before the first connection (prevents a host-key-mismatch prompt).
+Removes any stale host key for that address from `~/.ssh/known_hosts` before the first connection — prevents a host-key-mismatch prompt.
 
 Then, optionally (recommended):
 ```bash
 ssh-copy-id <user>@<server's static IP>
 ```
-Copies your public key into the server's `~/.ssh/authorized_keys`. Use an **ed25519** keypair (the modern `ssh-keygen` default). From here you can unplug the display and keyboard and work from your PC on your proper setup.
+Copies your public key into the server's `~/.ssh/authorized_keys`. Use an **ed25519** keypair (the modern `ssh-keygen` default). From here you can unplug the display and keyboard and work from your own machine.
 
 ## 2. On the server — disable password authentication
 ```bash
-sudo nano /etc/ssh/sshd_config
+sudo vim /etc/ssh/sshd_config
 ```
 ```
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 ```
+(Use `nano` instead of `vim` if you don't use vim.)
 ```bash
 sudo systemctl restart ssh
 ```
 ⚠ Open a **second** SSH session (key-based, over the LAN) and confirm it works *before* closing the console session. Lockout risk.
 
-Note: the file that matters is `~/.ssh/authorized_keys` (⚠ Correction: the original notes say `authorized_hosts` — that is not an SSH filename). It should hold only your trusted ed25519 public key.
+Note: the file that matters is `~/.ssh/authorized_keys` — it should hold only your trusted ed25519 public key.
 
 ## 3. NetBird VPN (self-hosted control plane)
 Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) gives the server a stable `100.x` address reachable from anywhere — no inbound router ports at all.
@@ -43,7 +46,7 @@ Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) g
    ```bash
    netbird status     # shows the assigned 100.x IP and a permanent connected state
    ```
-4. `exit` the LAN SSH session. From your local machine:
+4. `exit` the LAN SSH session. From your machine:
    ```bash
    ssh <user>@<100.x netbird IP>
    ```

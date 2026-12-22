@@ -6,11 +6,10 @@
 #   systemctl status llama-swap.service
 #   curl -Ns http://localhost:9931/logs/stream/upstream
 #
-# Fill in every <PLACEHOLDER>. The LLAMA_API_KEY is injected by the systemd unit
-# (templates/llama-swap.service) and referenced via ${env.LLAMA_API_KEY} — never
-# write the real key in this file.
+# Fill in every <PLACEHOLDER> — including <API_KEY>. The key is written as a
+# literal in this file (user decision). Never commit a config with the real key.
 #
-# Flag-by-flag explanation of the llama-server cmd: ../LLAMA_SERVER_FLAGS.md
+# Flag-by-flag explanation of the llama-server cmd: ../3B-III-LLAMA_SERVER_FLAGS.md
 
 healthCheckTimeout: 600   # 10 min: a ~29 GB model load legitimately takes minutes
                           # (default 120 would kill a healthy-but-slow boot)
@@ -43,7 +42,7 @@ models:
       --ctx-checkpoints 6
       --spec-type draft-mtp
       --spec-draft-n-max 2
-      --api-key ${env.LLAMA_API_KEY}
+      --api-key <API_KEY>
       --jinja
       --host 0.0.0.0
       --port ${PORT}

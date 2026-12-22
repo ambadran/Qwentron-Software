@@ -49,7 +49,7 @@ The HWE (hardware-enablement) kernel carries the newer PCI/BIOS resource allocat
 Install:
 ```bash
 cd Qwentron-Software
-sudo install -m 755 hardware/x99-rtx3090-rtx5070ti/scripts/init-5070ti.sh /usr/local/bin/init-5070ti.sh
+sudo install -m 755 hardware/x99-rtx3090-rtx5070ti/scripts/5070ti-init.sh /usr/local/bin/5070ti-init.sh
 sudo cp hardware/x99-rtx3090-rtx5070ti/scripts/nvidia-5070ti-init.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable nvidia-5070ti-init.service
@@ -60,7 +60,7 @@ sudo reboot
 
 Notes:
 - The RTX 3090 (Ampere) is immune to WPR2 — the script exists for the 5070 Ti and deliberately leaves the 3090 alone.
-- The state file `/run/5070ti_state` (`WAITING` → `INITIALIZING` → `READY`) is a **synchronization point**: the llama-swap service blocks on it (see `inference/LLAMA_SWAP.md`).
+- The state file `/run/5070ti_state` (`WAITING` → `INITIALIZING` → `READY`) is a **synchronization point**: the llama-swap service blocks on it (see `3B-inference/3B-II-LLAMA_SWAP.md`).
 
 ### Verify
 ```bash

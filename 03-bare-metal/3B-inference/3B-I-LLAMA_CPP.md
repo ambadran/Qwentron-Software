@@ -29,7 +29,7 @@ Flag by flag:
 | Flag | Meaning |
 |---|---|
 | `-B build-cuda` | Build directory (keeps the source tree clean; named for the target). |
-| `-DCMAKE_BUILD_TYPE=Release` | **The most important flag** — release optimizations, no debug instrumentation. A build without it is dramatically slower. ⚠ Correction: the original notes say `-DCMAKE_BUILD=Release` — that is **not a real CMake variable** (silent no-op → unoptimized build). The correct variable is `CMAKE_BUILD_TYPE`. |
+| `-DCMAKE_BUILD_TYPE=Release` | **The most important flag** — release optimizations, no debug instrumentation. A build without it is dramatically slower. (The CMake variable must be exactly `CMAKE_BUILD_TYPE` — `CMAKE_BUILD` is a silent no-op that leaves the build unoptimized.) |
 | `-DGGML_CUDA=ON` | Build the CUDA backend for NVIDIA GPUs. |
 | `-DGGML_NATIVE=ON` | Tune CPU code to the host CPU (architecture-specific intrinsics). |
 | `-DGGML_LTO=ON` | Link-time optimization — a bit more compile time, a faster binary. |

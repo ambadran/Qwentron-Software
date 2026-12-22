@@ -17,8 +17,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=<USER>
-# Provides the API key to the config's ${env.LLAMA_API_KEY} — never put the
-# real key in the config file or in git
+# Matches the production unit. The config carries the key as a literal (see
+# templates/llama-swap-config.yaml); this variable is kept for parity.
+# Never commit a real key.
 Environment="LLAMA_API_KEY=***
 
 # Block execution until the 5070 Ti state file exists and reads "READY"

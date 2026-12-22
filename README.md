@@ -8,7 +8,7 @@ The complete software stack to bring a Qwentron-class machine up and running —
 
 | Phase | Delivers | Docs |
 |---|---|---|
-| 1. BIOS setup | Manual prerequisite: GPU address space + UEFI boot settings | `01-bios/BIOS_SETUP.md` |
+| 1. BIOS setup | Manual prerequisite: GPU address space + UEFI boot settings | `01-bios/1A-BIOS_SETUP.md` |
 | 2. OS + secure remote access | Ubuntu Server 24.04 LTS (headless), key-only SSH, NetBird VPN | `02-os/` |
 | 3. Bare-metal AI stack | NVIDIA driver, CUDA, llama.cpp source build, llama-swap service | `03-bare-metal/` |
 | 4. Hermes AI services (Docker) | 6-container compose: agent gateway, web UI, search, web extract, cache, reverse proxy | `04-hermes-docker/` (pending) |
@@ -26,5 +26,5 @@ A profile = one board + GPU combination with its verified settings (driver versi
 
 ## Conventions
 - **No secrets in this repo.** Templates use `<PLACEHOLDER>`s; real keys live on the host (systemd unit environment / `~/.hermes/.env`).
-- **Verified claims are dated.** Inferences are marked `⚠ My inference`. Open questions are `TBD — confirm`. `⚠ Correction` marks where this repo fixes an error in the original build notes.
+- **Verified claims are dated.** Inferences are marked `⚠ My inference`.
 - **The live stack wins.** If a doc and a running system disagree, re-derive from the live system and update the doc.

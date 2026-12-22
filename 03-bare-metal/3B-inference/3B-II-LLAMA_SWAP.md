@@ -14,11 +14,10 @@ curl -LO https://github.com/mostlygeek/llama-swap/releases/download/v285/llama-s
 tar -xzf llama-swap_285_linux_amd64.tar.gz
 sudo mv llama-swap /usr/local/bin
 ```
-⚠ Correction: the original notes say `tar -xvf` — `-z` is required for `.tar.gz`.
 (The tarball extracts a single `llama-swap` binary plus docs/changelog — the `mv` above works as-is.)
 
 ## Config
-`$HOME/llama-swap/config.yaml` — copy `templates/llama-swap-config.yaml` and fill every `<PLACEHOLDER>`. The `llama-server` command itself is documented flag-by-flag in `LLAMA_SERVER_FLAGS.md`.
+`$HOME/llama-swap/config.yaml` — copy `templates/llama-swap-config.yaml` and fill every `<PLACEHOLDER>` (including `<API_KEY>`). The `llama-server` command itself is documented flag-by-flag in `3B-III-LLAMA_SERVER_FLAGS.md`.
 
 Config facts (verified against llama-swap's official config schema, 2026-12):
 
@@ -28,7 +27,7 @@ Config facts (verified against llama-swap's official config schema, 2026-12):
 | `hooks.on_startup.preload` | model ID | Warm boot: load weights into VRAM at service start. |
 | `models.<id>.ttl` | `0` | `0` = **never** auto-unload (single-model rig). A positive N unloads the model after N s of inactivity. |
 | `${PORT}` in `cmd` | — | llama-swap auto-assigns the upstream port (from `startPort`, default 5800) and substitutes the macro. llama-swap itself owns the stable address (`:9931` here) that Hermes hits. |
-| `${env.VAR}` in `cmd` | — | Env-var macro: reads the process environment (substituted before other macros). The systemd unit's `Environment=` line provides the API key, so the real key never appears in the config file or in git. |
+| `--api-key <key>` in `cmd` | — | The API key is written as a **literal** in config.yaml (user decision). It is only used by this service and the phase-4 containers. Never commit a config with the real key. |
 
 ## systemd unit
 `/etc/systemd/system/llama-swap.service` — copy `templates/llama-swap.service` and fill the placeholders (`<USER>`, `<API_KEY>`).
@@ -37,10 +36,10 @@ Config facts (verified against llama-swap's official config schema, 2026-12):
 > 1. `ExecStartPre` blocks until `/run/5070ti_state` reads `READY` (written by the 5070 Ti init script).
 > 2. `TimeoutStartSec=180` — systemd must be given time for the wait: the 5070 Ti sequence (PCIe detach + SBR + 60 s GSP lock) takes ~100 s. The default 90 s start timeout would fail the service.
 >
-> The template also adds `After=nvidia-5070ti-init.service` — explicit unit ordering on top of the state-file gate (the original unit carried a comment inviting exactly this line; it was simply never filled in).
+> The template also adds `After=nvidia-5070ti-init.service` — explicit unit ordering on top of the state-file gate.
 
 ```bash
-sudo cp 03-bare-metal/inference/templates/llama-swap.service /etc/systemd/system/
+sudo cp 03-bare-metal/3B-inference/templates/llama-swap.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable llama-swap.service
 sudo reboot

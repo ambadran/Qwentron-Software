@@ -1,6 +1,6 @@
 #!/bin/bash
 # Qwentron — 5070 Ti (Blackwell) boot-time initialization
-# Installs as: /usr/local/bin/init-5070ti.sh (run by nvidia-5070ti-init.service)
+# Installs as: /usr/local/bin/5070ti-init.sh (run by nvidia-5070ti-init.service)
 #
 # WHY: X99-class BIOS leaves the GPU's WPR2 write-protect region set at cold
 # boot, so the NVIDIA driver's first probe of a Blackwell GPU fails with

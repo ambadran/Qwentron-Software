@@ -35,7 +35,7 @@ Copy this file to `hardware/<your-board>-<gpu1>-<gpu2>/PROFILE.md` and fill ever
 |---|---|---|---|
 | | | | |
 
-## BIOS notes (deltas vs `01-bios/BIOS_SETUP.md`)
+## BIOS notes (deltas vs `01-bios/1A-BIOS_SETUP.md`)
 -
 
 ## Scripts (machine-specific, if any)
