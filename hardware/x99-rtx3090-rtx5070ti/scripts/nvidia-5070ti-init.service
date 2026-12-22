@@ -1,0 +1,20 @@
+# Qwentron — 5070 Ti (Blackwell) boot-time initialization
+# Install as: /etc/systemd/system/nvidia-5070ti-init.service
+#
+# Runs the SBR-based WPR2 recovery after boot so the 5070 Ti actually comes
+# up (see init-5070ti.sh header). The state file it produces
+# (/run/5070ti_state) is the gate that llama-swap.service waits on.
+#
+# Debug: journalctl -u nvidia-5070ti-init.service / dmesg | tail -n 50
+
+[Unit]
+Description=5070 Ti (Blackwell) WPR2/PCIe boot-time initialization
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/init-5070ti.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,38 @@
+# llama-swap systemd unit — Qwentron template
+# Install: copy to /etc/systemd/system/llama-swap.service, fill <PLACEHOLDER>s,
+#          then: systemctl daemon-reload && systemctl enable llama-swap.service
+#
+# CRITICAL: the ExecStartPre gate below blocks startup until the 5070 Ti init
+# script has written READY to /run/5070ti_state. Without it, llama-server can
+# start before the 5070 Ti is properly initialized and everything will fail.
+
+[Unit]
+Description=llama-swap Model Proxy
+After=network.target
+# Explicit ordering on top of the ExecStartPre state-file gate (the original
+# unit had a comment inviting this line; it was never filled in)
+After=nvidia-5070ti-init.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<USER>
+# Provides the API key to the config's ${env.LLAMA_API_KEY} — never put the
+# real key in the config file or in git
+Environment="LLAMA_API_KEY=***
+
+# Block execution until the 5070 Ti state file exists and reads "READY"
+ExecStartPre=/usr/bin/bash -c 'until [ "$$(cat /run/5070ti_state 2>/dev/null)" = "READY" ]; do echo "Waiting for 5070 Ti initialization..."; sleep 1; done'
+
+# Ensure systemd allows enough time for the PCIe detach and reset sequence
+TimeoutStartSec=180
+
+ExecStart=/usr/local/bin/llama-swap --config /home/<USER>/llama-swap/config.yaml --listen 0.0.0.0:9931
+Restart=always
+RestartSec=5
+# CUDA pinned (mlock) memory needs an unlimited memlock; many fds for model + connections
+LimitMEMLOCK=infinity
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

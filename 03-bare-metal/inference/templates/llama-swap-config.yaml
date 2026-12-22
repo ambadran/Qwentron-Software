@@ -1,0 +1,49 @@
+# llama-swap config — Qwentron template
+# Schema: https://raw.githubusercontent.com/mostlygeek/llama-swap/main/docs/config-schema.json
+#
+# Monitoring:
+#   journalctl -u llama-swap -f
+#   systemctl status llama-swap.service
+#   curl -Ns http://localhost:9931/logs/stream/upstream
+#
+# Fill in every <PLACEHOLDER>. The LLAMA_API_KEY is injected by the systemd unit
+# (templates/llama-swap.service) and referenced via ${env.LLAMA_API_KEY} — never
+# write the real key in this file.
+#
+# Flag-by-flag explanation of the llama-server cmd: ../LLAMA_SERVER_FLAGS.md
+
+healthCheckTimeout: 600   # 10 min: a ~29 GB model load legitimately takes minutes
+                          # (default 120 would kill a healthy-but-slow boot)
+
+# Warm boot: immediately launches and loads weights into VRAM on startup
+hooks:
+  on_startup:
+    preload:
+      - "<MODEL_ID>"
+
+models:
+  <MODEL_ID>:
+    ttl: 0                # 0 = never auto-unload (single-model rig)
+    cmd: >
+      <LLAMA_SERVER_BIN>
+      -m <MODEL_GGUF_PATH>
+      --mmproj <MMPROJ_GGUF_PATH>
+      --image-min-tokens 1024
+      --load-mode dio
+      --split-mode layer
+      --tensor-split 26,14
+      -c 240000
+      -np 2
+      -ngl 999
+      -fa on
+      -b 2048 -ub 256
+      -ctk q8_0 -ctv q8_0
+      --kv-unified
+      --cache-ram 57344
+      --ctx-checkpoints 6
+      --spec-type draft-mtp
+      --spec-draft-n-max 2
+      --api-key ${env.LLAMA_API_KEY}
+      --jinja
+      --host 0.0.0.0
+      --port ${PORT}
