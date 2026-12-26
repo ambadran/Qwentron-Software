@@ -13,4 +13,4 @@ What runs directly on the host (not in Docker), in install order:
 ⚠ Steps marked `🎯 Profile` are verified **only** for X99 + RTX 3090 + RTX 5070 Ti (driver version, CUDA version, the WRP2 fix, the GPU weight split). Other GPU combinations: use the generic steps and do your own research for the rest — this guide will not cover them.
 
 ## Why llama-swap is not optional
-Under heavy multi-session use the host exhausts its system RAM (a 56 GiB session cache on a 64 GB board ≈ zero headroom) and the kernel OOM-killer kills `llama-server`. llama-swap restarts it automatically — without it, every OOM is a manual restart.
+Under heavy multi-session use the host exhausts its system RAM (the profile rig runs near its RAM ceiling — see its known-issues table) and the kernel OOM-killer kills `llama-server`. llama-swap restarts it automatically — without it, every OOM is a manual restart.
