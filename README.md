@@ -2,7 +2,7 @@
 
 The complete software stack to bring a Qwentron-class machine up and running — from BIOS to a fully operational local AI assistant. Written for humans, in four phases, each ending with a verification gate.
 
-**Status (2026-12-22):** Phases 1–3 are written from a machine running in production (the original Qwentron). Phase 4 (Hermes Docker stack) is pending.
+**Status (2026-12-22):** Phases 1–3 are written from a machine running in production (the original Qwentron). Phase 4 (Hermes Docker stack) is in design — three deployment pathways settled, service list pending final selection.
 
 ## Phases
 
@@ -11,7 +11,7 @@ The complete software stack to bring a Qwentron-class machine up and running —
 | 1. BIOS setup | Manual prerequisite: GPU address space + UEFI boot settings | `01-bios/1A-BIOS_SETUP.md` |
 | 2. OS + secure remote access | Ubuntu Server 24.04 LTS (headless), key-only SSH, NetBird VPN | `02-os/` |
 | 3. Bare-metal AI stack | NVIDIA driver, CUDA, llama.cpp source build, llama-swap service | `03-bare-metal/` |
-| 4. Hermes AI services (Docker) | 6-container compose: agent gateway, web UI, search, web extract, cache, reverse proxy | `04-hermes-docker/` (pending) |
+| 4. Hermes AI services (Docker) | Agent gateway, web UI, search + extract backends, cache, reverse proxy — three deployment pathways (direct compose / co-located Coolify / external Coolify control plane) | `04-hermes-docker/` (in design) |
 
 ## How to use
 1. Read this file, then `hardware/<your-profile>/PROFILE.md`.

@@ -32,8 +32,12 @@ sudo systemctl restart ssh
 
 Note: the file that matters is `~/.ssh/authorized_keys` — it should hold only your trusted ed25519 public key.
 
-## 3. NetBird VPN (self-hosted control plane)
+## 3. NetBird VPN
 Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) gives the server a stable `100.x` address reachable from anywhere — no inbound router ports at all.
+
+**Control plane — pick one before starting:**
+- **Self-hosted (the profile rig's setup):** you deploy your own NetBird control plane (a VPS) and attach **your own domain** to it — the `--management-url` below is that domain. Peers, keys, and policy live entirely on your infrastructure.
+- **NetBird's official cloud (app.netbird.io):** no infrastructure to run — accept that the control plane (peer registry, setup keys, management) runs on NetBird's cloud instead of your own. The peer-side flow below is identical; the dashboard just shows the cloud URL instead of your domain.
 
 1. **NetBird admin dashboard** → *Create new peer* (Linux server) → copy the **setup key** (the "setup key" row of the peer-creation flow shows it with an add button).
 2. On the server (via LAN SSH):
@@ -54,7 +58,36 @@ Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) g
 
 **Security model:** no inbound router ports. All access = your ed25519 key + NetBird VPN membership.
 
-## 4. (Optional, personal) Dotfiles
+## 4. Defense in depth — UFW firewall
+Key-only SSH over a VPN is the first layer; a host firewall is the second. Even if a later service binds a port it shouldn't, only the rules below are reachable. (The 80/443 rules are for the phase 4 reverse proxy — they sit dormant until that service exists.)
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+
+# SSH — from the LAN, and from anywhere over NetBird (wt0)
+sudo ufw allow 22 from 192.168.1.0/24
+sudo ufw allow 22 on wt0
+
+# llama-swap — LAN, NetBird, and the Hermes docker bridge (phase 4)
+sudo ufw allow 9931 from 192.168.1.0/24
+sudo ufw allow 9931 on wt0
+sudo ufw allow 9931/tcp from 172.19.0.0/16    # Hermes containers to llama-swap
+
+# Reverse proxy (phase 4) — HTTP/HTTPS on the NetBird interface
+sudo ufw allow 443/tcp on wt0
+sudo ufw allow 80/tcp on wt0
+
+sudo ufw enable
+sudo ufw status numbered
+```
+
+- Run this **after** the NetBird steps: `wt0` only exists once NetBird is up, and the SSH allows are in place before `ufw enable`, so you cannot lock yourself out (you are already in via LAN SSH). If `ufw` is missing: `sudo apt install -y ufw` first.
+- `192.168.1.0/24` = the LAN subnet (profile rig) — substitute your own. `172.19.0.0/16` = the Hermes docker bridge network (set in the phase 4 compose).
+- "Anywhere on `wt0`" = any device on your NetBird network. NetBird membership is already key-gated, so that is your own fleet only.
+- UFW creates the IPv6 counterparts of the `on wt0` rules automatically (they appear in `status numbered`); the LAN and docker rules are IPv4-only (their sources are v4 CIDRs).
+
+## 5. (Optional, personal) Dotfiles
 The original builder runs this on **any** machine he owns — it is not part of the AI stack; skip it if it isn't yours:
 ```bash
 git clone https://github.com/ambadran/dotfiles
@@ -69,4 +102,4 @@ From a device **outside** the LAN (phone on mobile data, another network — any
 ```bash
 ssh <user>@<100.x IP>
 ```
-Must succeed with no password prompt. If it does: phase 2 is done — OS installed, secure remote access achieved, display and keyboard can come off.
+Must succeed with no password prompt — through the UFW firewall from section 4. If it does: phase 2 is done — OS installed, secure remote access achieved, display and keyboard can come off.
