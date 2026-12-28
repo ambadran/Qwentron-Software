@@ -1,0 +1,14 @@
+# TLS edge for pathway 1 (caddy container).
+# Copy next to compose-edge.yml (~/docker/hermes/Caddyfile) and replace
+# <your-domain>. The Cloudflare token comes from the container environment
+# (CLOUDFLARE_API_TOKEN) — never write it in this file.
+#
+# DNS-01: the host is NetBird-only (no public IP), so Let's Encrypt cannot do
+# an HTTP check; the challenge is a TXT record in your Cloudflare zone, created
+# via the API token. The DNS A record stays DNS-only (grey cloud) → NetBird IP.
+<your-domain> {
+	tls {
+		dns cloudflare $CLOUDFLARE_API_TOKEN
+	}
+	reverse_proxy hermes-webui:8787
+}

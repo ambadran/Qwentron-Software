@@ -1,0 +1,131 @@
+# Qwentron AI stack — Coolify deployment variant (pathways 2/3).
+#
+# The TLS edge (domain + certs) is provided by the Coolify host's traefik —
+# there is NO caddy service in this file. See ../4B-COOLIFY.md.
+#
+# Every ${VAR} is managed in Coolify's Environment Variables UI (no .env file,
+# no env_file directive). Secrets never live in this file.
+#
+# Pinned 2026-12-27 (digests verified on the live rig) — upgrade SOP: ../4B-COOLIFY.md.
+
+services:
+  crawl4ai:
+    container_name: crawl4ai
+    hostname: crawl4ai
+    image: unclecode/crawl4ai@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
+    restart: unless-stopped
+    shm_size: "1g"
+    ports:
+      - "127.0.0.1:11235:11235"          # host-side health checks only
+    environment:
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:?}
+
+  camofox:
+    container_name: camofox
+    hostname: camofox
+    # Built once from the pinned commit (see ../bootstrap/hermes-bootstrap.sh);
+    # Coolify deploys the image, it does not build it.
+    image: camofox-browser:31376c27
+    restart: unless-stopped
+    environment:
+      - CAMOFOX_API_KEY=${CAMOFOX_API_KEY:?}
+      - CAMOFOX_CRASH_REPORT_ENABLED=false   # their telemetry off
+      - CAMOFOX_LOCALE=en-US                 # must be set together with TIMEZONE
+      - CAMOFOX_TIMEZONE=Africa/Cairo        # (validated at startup; BCP-47 + IANA)
+      # Keepalive (root-cause fix for recurring Google /sorry walls): one browser
+      # 24/7, one stable fingerprint + accumulating Google cookies.
+      - CAMOFOX_KEEPALIVE_USERS=hermes-websearch
+      - BROWSER_IDLE_TIMEOUT_MS=0
+      - SESSION_TIMEOUT_MS=0
+      - BROWSER_RSS_RESTART_THRESHOLD_MB=3000
+    ports:
+      - "127.0.0.1:9377:9377"              # host-side health checks only
+
+  hermes-agent:
+    image: nousresearch/hermes-agent@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f
+    container_name: hermes-agent
+    hostname: qwentron-agent
+    command: gateway run
+    restart: unless-stopped
+    depends_on:
+      - camofox
+      - crawl4ai
+    environment:
+      - HERMES_UID=${WANTED_UID:?}
+      - HERMES_GID=${WANTED_GID:?}
+      - HERMES_HOME=/home/hermes/.hermes
+      - GH_CONFIG_DIR=/home/hermes/.config/gh
+      - GH_TOKEN=${GH_TOKEN:?}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:?}
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=0.0.0.0
+      - API_SERVER_PORT=8642
+      - API_SERVER_KEY=${API_SERVER_KEY:?}
+      - LLAMA_API_KEY=${LLAMA_API_KEY:?}
+      - CAMOFOX_URL=http://camofox:9377
+      - CRAWL4AI_URL=http://crawl4ai:11235
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:?}
+    volumes:
+      - ${HOST_HOME:?}/.hermes:/home/hermes/.hermes
+      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermes/.config/gh
+      - hermes-agent-src:/opt/hermes
+      - ${HOST_HOME:?}/hermes-workspace:/workspace
+      - ${HOST_HOME:?}/.gitconfig:/home/hermes/.gitconfig
+      - /usr/bin/gh:/usr/local/bin/gh:ro    # host gh binary (adjust path if different)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  hermes-webui:
+    image: ghcr.io/nesquena/hermes-webui@sha256:4126a85d86340558716775251242a32de964929173b55e2f374c446badb66c91
+    container_name: hermes-webui
+    hostname: qwentron-webui
+    entrypoint: ["/bin/bash", "-c", "rm -f /opt/hermes/tools/.install.lock && chmod -R a+rX /opt/hermes && exec /hermeswebui_init.bash"]
+    restart: unless-stopped
+    depends_on:
+      - hermes-agent
+    ports:
+      # Host-exposed (not 127.0.0.1): the Coolify host's (Pi) traefik must reach
+      # this port over NetBird. The AI host's UFW restricts the source range.
+      - "8787:8787"
+    environment:
+      - WANTED_UID=${WANTED_UID:?}
+      - WANTED_GID=${WANTED_GID:?}
+      - UV_PYTHON=3.14
+      - UV_PYTHON_INSTALL_DIR=/uv_cache/python
+      - UV_LINK_MODE=copy
+      - HERMES_WEBUI_PYTHON=/app/venv/bin/python3
+      - HERMES_HOME=/home/hermes/.hermes
+      - GH_CONFIG_DIR=/home/hermes/.config/gh
+      - HERMES_WEBUI_HOST=0.0.0.0
+      - HERMES_WEBUI_PORT=8787
+      - HERMES_WEBUI_STATE_DIR=/home/hermes/.hermes/webui
+      - HERMES_WEBUI_AGENT_DIR=/opt/hermes
+      - HERMES_WEBUI_PASSWORD=${HERMES_WEBUI_PASSWORD:?}
+      - HERMES_API_URL=http://hermes-agent:8642
+      - API_SERVER_KEY=${API_SERVER_KEY:?}
+      - HERMES_SKIP_CHMOD=1
+    volumes:
+      - ${HOST_HOME:?}/.hermes:/home/hermes/.hermes
+      - ${HOST_HOME:?}/.hermes:/home/hermeswebui/.hermes
+      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermes/.config/gh
+      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermeswebui/.config/gh
+      - ${HOST_HOME:?}/.hermes/uv-cache:/uv_cache
+      - hermes-agent-src:/opt/hermes
+      - ${HOST_HOME:?}/hermes-workspace:/workspace
+      - ${HOST_HOME:?}/.gitconfig:/home/hermeswebui/.gitconfig
+      - /usr/bin/gh:/usr/local/bin/gh:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  hermes-agent-src:    # empty on first start; docker auto-seeds it from the image (/opt/hermes)
+
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-hermes
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16
+          gateway: 172.19.0.1
