@@ -84,8 +84,10 @@ services:
     depends_on:
       - hermes-agent
     ports:
-      # Host-exposed (not 127.0.0.1): the Coolify host's (Pi) traefik must reach
-      # this port over NetBird. The AI host's UFW restricts the source range.
+      # Host-exposed (not 127.0.0.1): the same-host Coolify proxy
+      # (coolify-proxy/traefik) may route to this port via the host
+      # interface. No UFW rule opens it to remote sources — external
+      # traffic must enter through 443 (the TLS edge).
       - "8787:8787"
     environment:
       - WANTED_UID=${WANTED_UID:?}

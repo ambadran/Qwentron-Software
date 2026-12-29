@@ -1,25 +1,35 @@
 # 4B — Coolify deployment (pathways 2/3: Pi control plane + traefik edge)
 
 Deploys `docker/compose.yml` (the 4-service stack, **no caddy**) from this
-repo through Coolify. The Coolify host (a Raspberry Pi on the same NetBird)
-runs the control plane **and** the traefik TLS edge; the AI host runs the
-containers. Push to `main` → auto-deploy.
+repo through Coolify. The Coolify host (a Raspberry Pi on the same LAN)
+runs the **control plane only**; the AI host runs the containers **and**
+the traefik TLS edge — Coolify auto-deploys its `coolify-proxy` (traefik)
+on the AI host when the first domain-bearing service lands there. Push to
+`main` → auto-deploy.
 
 ```
-Pi (NetBird 100.x)                    AI host (NetBird 100.x)
-├── Coolify control plane             ├── llama-swap :9931 (bare-metal, untouched)
-├── Coolify traefik (TLS edge)        └── docker (br-hermes 172.19.0.0/16)
-│   coolify.<domain> → dashboard          ├── hermes-agent  (API 8642, internal)
-│   <domain>:8787  → webui                ├── hermes-webui  (8787, UFW-restricted)
-└── UFW: 80/443 from 100.64.0.0/10       ├── camofox :9377 (127.0.0.1, host checks)
-                                         ├── crawl4ai :11235 (127.0.0.1, host checks)
+Pi (LAN + NetBird)                     AI host (LAN + NetBird)
+├── Coolify control plane              ├── llama-swap :9931 (bare-metal, untouched)
+│   coolify.<domain> → dashboard       └── docker (br-hermes 172.19.0.0/16)
+│   (Pi's own traefik, 80/443 from          ├── hermes-agent  (API 8642, internal)
+│    100.64.0.0/10)                       ├── coolify-proxy/traefik — TLS edge:
+├── UFW: 80/443 from 100.64.0.0/10,        │   <domain>:443 → hermes-webui:8787
+│   22 from LAN + NetBird                ├── hermes-webui  (8787, no external rule)
+└── manages the AI host over the         ├── camofox :9377 (127.0.0.1, host checks)
+    LAN IP (SSH — never NetBird)         ├── crawl4ai :11235 (127.0.0.1, host checks)
                                          ├── ~/.hermes + ~/hermes-workspace (host paths)
-                                         └── UFW add: 8787/tcp from 100.64.0.0/10
+                                         └── UFW: existing rules already cover both
+                                             (80/443 on NetBird = the edge;
+                                             22 from LAN = the Pi)
 ```
 
-Request flow: you → NetBird → **Pi:443 (traefik, TLS)** → Coolify-internal
-network over NetBird → **AI host:8787** → webui container. (Pathway 1, by
-contrast, has no second hop: caddy sits on the AI host.)
+The Pi reaches the AI host over its **LAN IP**, not NetBird — that keeps the
+control plane alive when the VPN or the internet is down.
+
+Request flow: you → NetBird → **AI host:443 (coolify-proxy/traefik, TLS)** →
+webui container (same host, one internal hop). The Pi is management-only:
+dashboard + deploy orchestration. (Pathway 1, by contrast, swaps
+coolify-proxy for caddy — same shape: the TLS edge sits on the AI host.)
 
 **Pathway 2** (Coolify on the AI host itself) uses this same doc — skip the Pi
 steps, run steps 3–9 on the AI host. ⚠ On a host running near its RAM ceiling
@@ -45,7 +55,7 @@ to buy a Pi or rent a VPS.
   sudo ufw default deny incoming && sudo ufw default allow outgoing
   sudo ufw allow from 192.168.1.0/24 to any port 22        # LAN
   sudo ufw allow 22 on wt0                                  # NetBird
-  sudo ufw allow 80,443 from 100.64.0.0/10                 # NetBird → traefik
+  sudo ufw allow 80,443 from 100.64.0.0/10                 # NetBird → Coolify dashboard (Pi's traefik)
   sudo ufw enable
   ```
 
@@ -53,20 +63,21 @@ to buy a Pi or rent a VPS.
 
 | Record | Points at | Serves |
 |---|---|---|
-| `A coolify.<domain> → <Pi NetBird IP>` | the Pi | the Coolify dashboard |
-| `A <domain> → <Pi NetBird IP>` | the Pi | the webui (moved off the AI host) |
+| `A coolify.<domain> → <Pi NetBird IP>` | the Pi | the Coolify dashboard (Pi's own traefik) |
+| `A <domain> → <AI host NetBird IP>` | the AI host | the webui (its own traefik = TLS edge) |
 
-Grey cloud is mandatory: the origin is a reserved 100.x address —
-Cloudflare's proxy can never reach it.
+Grey cloud is mandatory: the origins are reserved 100.x addresses —
+Cloudflare's proxy can never reach them.
 
 ## Step 3 — Coolify: host, repo, resource
 
 1. **Add the AI host as a server** (Settings ▸ Servers): address = its
-   **NetBird** IP, auth = an SSH key you add to the AI host. Coolify
-   *validates* the server — this may install Docker and **restart the Docker
-   service** (all containers blip briefly; bare-metal llama-swap is
-   unaffected). On the migration to a fresh rig this happens before anything
-   is running — zero impact.
+   **LAN** IP (the Pi manages it directly over the home LAN — this
+   management link never crosses NetBird), auth = an SSH key you add to the
+   AI host. Coolify *validates* the server — this may install Docker and
+   **restart the Docker service** (all containers blip briefly; bare-metal
+   llama-swap is unaffected). On the migration to a fresh rig this happens
+   before anything is running — zero impact.
 2. **Add this GitHub repo** with a **fine-grained read-only PAT** (no write
    tokens — pushes stay human-only).
 3. **New application:** this repo (branch `main`),
@@ -99,7 +110,8 @@ Add domain: `<domain>` → service **hermes-webui**, internal port **8787**.
 (That port suffix is Coolify's UI syntax — "route this domain to container
 port 8787"; the browser URL stays `https://<domain>`.)
 
-TLS — the Pi's traefik must obtain a certificate for your domain. HTTP-01 is
+TLS — the AI host's traefik (`coolify-proxy`, auto-deployed there in
+step 3) must obtain a certificate for your domain. HTTP-01 is
 impossible (no public IP), so two options:
 
 - **Option A — DNS-01 via your Cloudflare token (recommended).** Enter your
@@ -111,16 +123,20 @@ impossible (no public IP), so two options:
   single-user NetBird-only setup — each device/browser warns until you trust
   the cert.
 
-## Step 6 — AI host UFW (one new rule)
+## Step 6 — AI host UFW (usually nothing new)
 
-The Pi→AI-host leg (step diagram) crosses NetBird, so allow it:
-```bash
-sudo ufw allow 8787/tcp from 100.64.0.0/10   # Coolify host (Pi) → webui
-sudo ufw reload
-```
-Everything else (9931 from the docker bridge, 9931/22 on wt0, …) is already
-in place from `02-os/2B-REMOTE_ACCESS.md` §4. The old caddy rules
-(80/443 on wt0) become vestigial — harmless to keep.
+In the common case the existing rules from `02-os/2B-REMOTE_ACCESS.md` §4
+already cover everything:
+
+- **Pi → AI host management (SSH)**: covered by the existing
+  `22 from <LAN subnet>` rule, as long as the Pi sits on your home-LAN
+  subnet. Different subnet/VLAN? Add
+  `sudo ufw allow from <pi-ip> to any port 22 && sudo ufw reload`.
+- **Your devices → webui (443)**: covered by the existing `80/443 on wt0`
+  (NetBird) rule — it now serves `coolify-proxy` instead of caddy.
+- **8787** stays deliberately firewalled out (no rule): the TLS edge on the
+  same host reaches it over local/bridge traffic, which UFW does not filter;
+  remote sources must come in through 443.
 
 ## Step 7 — Bootstrap on the AI host
 
@@ -139,11 +155,12 @@ image (built once, ~3–5 min). For a **restored** agent (4C): run
    curl -s -H "Authorization: Bearer $CAMOFOX_API_KEY" http://127.0.0.1:9377/health
    curl -s -H "Authorization: Bearer $CRAWL4AI_API_TOKEN" http://127.0.0.1:11235/health | head -5
    ```
-3. Test the domain **before** moving DNS**: point `<domain>` at the Pi's
-   NetBird IP in your laptop's hosts file, open `https://<domain>`, log in.
+3. Test the domain **before** moving DNS**: point `<domain>` at the AI
+   host's NetBird IP in your laptop's hosts file, open `https://<domain>`,
+   log in.
 4. Functional tests in the WebUI (same as 4A step 11): web_search returns real
    results, web_extract returns clean text, browser tools drive camofox.
-5. Move the real DNS record to the Pi's NetBird IP. Done.
+5. Move the real DNS record to the AI host's NetBird IP. Done.
    - If web_search says "no registered web search provider": restart BOTH
      hermes-agent and hermes-webui (dashboard or `docker compose restart`) —
      the per-process plugin gotcha (4A step 7).
@@ -182,8 +199,10 @@ portable zips: `hermes backup` (4C).
 
 ## Troubleshooting
 
-- **Domain dead, containers green:** the Pi→AI-host leg. Check the AI host's
-  UFW (step 6), both hosts' NetBird status, and Coolify's deployment logs.
+- **Domain dead, containers green:** check the AI host's UFW (step 6), the
+  Pi→AI-host LAN link (`ping`/`ssh` from the Pi to the AI host's LAN IP),
+  the AI host's NetBird status (your devices reach it over 100.x), and
+  Coolify's server status + deployment logs.
 - **Service red on first deploy:** `docker logs <container>` on the AI host;
   most common = an unfilled `${VAR:?}` (Coolify highlights it) or the camofox
   image not built yet (step 7).
