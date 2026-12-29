@@ -36,7 +36,7 @@ Note: the file that matters is `~/.ssh/authorized_keys` — it should hold only 
 Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) gives the server a stable `100.x` address reachable from anywhere — no inbound router ports at all.
 
 **Control plane — pick one before starting:**
-- **Self-hosted (the profile rig's setup):** you deploy your own NetBird control plane (a VPS) and attach **your own domain** to it — the `--management-url` below is that domain. Peers, keys, and policy live entirely on your infrastructure.
+- **Self-hosted (the X99 hardware profile's setup):** you deploy your own NetBird control plane (a VPS) and attach **your own domain** to it — the `--management-url` below is that domain. Peers, keys, and policy live entirely on your infrastructure.
 - **NetBird's official cloud (app.netbird.io):** no infrastructure to run — accept that the control plane (peer registry, setup keys, management) runs on NetBird's cloud instead of your own. The peer-side flow below is identical; the dashboard just shows the cloud URL instead of your domain.
 
 1. **NetBird admin dashboard** → *Create new peer* (Linux server) → copy the **setup key** (the "setup key" row of the peer-creation flow shows it with an add button).
@@ -83,7 +83,7 @@ sudo ufw status numbered
 ```
 
 - Run this **after** the NetBird steps: `wt0` only exists once NetBird is up, and the SSH allows are in place before `ufw enable`, so you cannot lock yourself out (you are already in via LAN SSH). If `ufw` is missing: `sudo apt install -y ufw` first.
-- `192.168.1.0/24` = the LAN subnet (profile rig) — substitute your own. `172.19.0.0/16` = the Hermes docker bridge network (set in the phase 4 compose).
+- `192.168.1.0/24` = the LAN subnet (X99 profile) — substitute your own. `172.19.0.0/16` = the Hermes docker bridge network (set in the phase 4 compose).
 - "Anywhere on `wt0`" = any device on your NetBird network. NetBird membership is already key-gated, so that is your own fleet only.
 - UFW creates the IPv6 counterparts of the `on wt0` rules automatically (they appear in `status numbered`); the LAN and docker rules are IPv4-only (their sources are v4 CIDRs).
 

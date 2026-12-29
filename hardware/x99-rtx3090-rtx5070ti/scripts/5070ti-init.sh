@@ -15,11 +15,11 @@
 # State file: /run/5070ti_state (WAITING / INITIALIZING / READY)
 #   llama-swap blocks on this file reading READY before starting llama-server.
 #
-# BDFs are HARDCODED for the original Qwentron (Gigabyte EAGLE OC SFF):
+# BDFs are HARDCODED for the reference X99 machine (Gigabyte EAGLE OC SFF):
 #   GPU functions: 0000:05:00.0 / 0000:05:00.1
 #   root port:     0000:00:03.0
 # On another machine, find yours with `lspci -tv` and edit the lines below
-# (no auto-detect by design — decision 2026-11-21). If multiple Blackwell
+# (no auto-detect by design). If multiple Blackwell
 # cards share the same root port, list all their functions in the remove
 # section; the SBR + rescan then runs once for the whole secondary bus.
 

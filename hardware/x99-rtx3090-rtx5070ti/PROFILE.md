@@ -1,6 +1,6 @@
-# Hardware profile — X99-E/WS + RTX 3090 + RTX 5070 Ti (the original Qwentron)
+# Hardware profile — X99-E/WS + RTX 3090 + RTX 5070 Ti (the reference machine)
 
-The machine all `🎯 Profile` callouts in this repo refer to. Everything here is field-verified on the production rig (2026-12).
+The machine all `🎯 Profile` callouts in this repo refer to. Everything here is field-verified on this machine (2026-12).
 
 ## Why X99 with modern NVIDIA GPUs (the "weird" choice, justified)
 The platform is deliberately old and the GPUs deliberately new. The trade:

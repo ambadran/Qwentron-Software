@@ -1,20 +1,20 @@
 # llama.cpp (source build)
 
-**Why a source build:** the flag set we run (MTP speculative decoding, unified KV, host-RAM prompt cache, context checkpoints) requires a recent `master` — distro packages lag.
+**Why a source build:** the flag set used by this stack (MTP speculative decoding, unified KV, host-RAM prompt cache, context checkpoints) requires a recent `master` — distro packages lag.
 
 ## 1. Build dependencies
 ```bash
 sudo apt install -y git build-essential cmake ccache
 sudo apt install -y libssl-dev libnccl-dev libnccl2
 ```
-⚠ Note: the original builder's notes list `libssl-dev`, `libnccl2`, `libnccl-dev` as needed but do not record how they were installed — the plain `apt install` above is the assumed method (on Ubuntu 24.04 the nccl packages live in the `universe` repo). Confirm on a fresh install.
+⚠ Note: `libssl-dev`, `libnccl2`, `libnccl-dev` are required by this build — the plain `apt install` above is the assumed method (on Ubuntu 24.04 the nccl packages live in the `universe` repo). Confirm on a fresh install.
 
 ## 2. Get the source
 ```bash
 git clone https://github.com/ggml-org/llama.cpp
 cd llama.cpp
 ```
-🎯 Profile: the original rig builds from a nested local copy at `~/llama.cpp/llama.cpp-cuda/llama.cpp2` — the build commands are identical, only the path differs. The llama-swap template uses a `<LLAMA_SERVER_BIN>` placeholder for this.
+The llama-swap template uses a `<LLAMA_SERVER_BIN>` placeholder for the binary path (a standard fresh clone builds to `~/llama.cpp/build-cuda/bin/llama-server`).
 
 ## 3. Configure
 ```bash
@@ -38,7 +38,7 @@ Flag by flag:
 ```bash
 cmake --build build-cuda --config Release -j $(nproc)
 ```
-- `$(nproc)` = your CPU core count (the original notes used `-j 8` — substitute your own).
+- `$(nproc)` = your CPU core count (the reference build used `-j 8` — substitute your own core count).
 - `--config Release` is a no-op for the default Makefiles generator but harmless (it exists for multi-config generators).
 - The first build takes a while; `ccache` makes rebuilds fast.
 

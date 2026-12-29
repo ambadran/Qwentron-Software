@@ -7,10 +7,10 @@ Boot from the USB (prerequisites are in `1A-BIOS_SETUP.md`) and follow the stand
 
 | Step | Choice | Why |
 |---|---|---|
-| Storage layout | **Uncheck "Add to LVM group"** | Plain partitioning, no LVM layer on a single-disk server. ⚠ My inference on the reason (the original notes state the choice, not the reason) |
+| Storage layout | **Uncheck "Add to LVM group"** | Plain partitioning, no LVM layer on a single-disk server. ⚠ My inference on the reason. |
 | Storage layout | **Check "Erase disk"** | Wipe everything; this is a dedicated server. |
 
-Everything else: defaults. The installer offers to set up SSH during install — the original build did all SSH/VPN work by hand after first boot, which is what this phase documents.
+Everything else: defaults. The installer offers to set up SSH during install; this phase documents the manual post-first-boot flow instead.
 
 ## First boot (console)
 1. `ip link show` → note the **MAC address**.

@@ -1,9 +1,9 @@
-# 4C — Backup & restore (agent state, workspace, new rig)
+# 4C — Backup & restore (agent state, workspace, new machine)
 
 Hermes ships a first-class backup/restore pair — this doc is the tested
 procedure around it.
 
-## The official tool (verified live on the Qwentron rig, 2026-12-27)
+## The official tool (verified live on the reference X99 machine, 2026-12-27)
 
 ```bash
 hermes backup -o ~/qw-backup-$(date +%F).zip     # whole Hermes home → one zip
@@ -12,7 +12,7 @@ hermes import ~/qw-backup-<date>.zip --force     # restore on the target rig
 
 - `hermes backup` = "a zip archive of the entire Hermes configuration, skills,
   sessions, and data (excludes the hermes-agent codebase)". Measured on the
-  live rig: **~700 MB zip, ~90 s** (the home dir is ~10 GB raw — caches,
+  reference machine: **~700 MB zip, ~90 s** (the home dir is ~10 GB raw — caches,
   uv-cache and tool binaries are excluded).
 - The zip holds **every agent, memory, persona (SOUL.md), skills,
   conversations, scheduled jobs, settings, and keys/logins** (`.env`,
@@ -40,11 +40,11 @@ volumes (auto-seeded), UFW rules (2B §4), dotfiles (your own repo).
 
 ### Workspace repos (item 2)
 The workspace is versioned as one or more git repos (each with its own
-remote — check each directory's `git remote -v` on the outgoing rig).
+remote — check each directory's `git remote -v` on the machine you're moving from).
 
 Restore = clone them back into the workspace location.
 
-## One-time backup (on the outgoing rig)
+## One-time backup (on the old machine)
 
 ```bash
 # 1. agent brain (secrets — handle privately)
@@ -55,19 +55,19 @@ tar czf ~/host-identity-$(date +%F).tar.gz -C ~ .gitconfig .ssh
 
 # 3. workspace — push/clone its repos
 cd ~/hermes-workspace/projects && git add -A && git commit -m "..." && git push
-# (repeat for the other two repos; see their READMEs)
+# (repeat for each workspace repo)
 
 # 4. models — from your backup drive (or they're already there)
 
 # move the zip + tar to your S3 / backup drive. Done.
 ```
 
-## New rig (fresh 2TB install) — the full flow
+## New machine — the full flow (restore from backup)
 
-This doubles as the end-to-end test of this repo.
+This flow also exercises the entire repo end-to-end.
 
 1. **Phases 1–3, strictly from this repo.** BIOS → OS + remote access → GPU /
-   CUDA / llama.cpp / llama-swap. The fresh rig is now a verified AI host with
+   CUDA / llama.cpp / llama-swap. The new machine is now a verified AI host with
    no agent state.
 2. **Restore the agent:**
    ```bash
@@ -85,9 +85,9 @@ This doubles as the end-to-end test of this repo.
    — after a clean restore this is a no-op; it reports anything the zip didn't
    cover and full mode fills gaps.
 5. **Deploy the stack:** pathway 1 (`docker compose up -d`, 4A step 10) or
-   Coolify (4B steps 3–8 — add the new rig as the Coolify host, same env
+   Coolify (4B steps 3–8 — add the new machine as the Coolify host, same env
    values, same compose).
-6. **Verification gates** (4A step 11 / 4B step 8) — the new rig should be
+6. **Verification gates** (4A step 11 / 4B step 8) — the new machine should be
    indistinguishable from the old one: same memory, same skills, same
    sessions, same web behavior.
 

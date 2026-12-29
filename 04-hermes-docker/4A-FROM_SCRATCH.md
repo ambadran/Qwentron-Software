@@ -1,7 +1,7 @@
 # 4A — Build from scratch (pathway 1: direct compose on the host)
 
-**Scope:** the complete Hermes software stack on a fresh Ubuntu host — end state
-identical to the running Qwentron server (post-SearXNG-retirement layout).
+**Scope:** the complete Hermes software stack on a fresh Ubuntu host — end state:
+all five services running (agent gateway, web UI, camofox, crawl4ai, caddy).
 **Assumed already up:** phases 1–3 of this repo — llama-swap serving the model at
 `172.17.0.1:9931` (OpenAI-compatible `/v1`), Docker Engine + Compose v2 installed.
 
@@ -111,7 +111,7 @@ image is missing.)
 Use this repo's **`docker/compose-edge.yml`** — copy it to
 `~/docker/hermes/docker-compose.yml`. It is pinned (Version pins above) and
 carries the camofox keepalive settings (one browser 24/7, stable fingerprint —
-the root-cause fix for recurring Google /sorry walls). Service map:
+prevents repeated queries being bot-walled). Service map:
 
 | Service | Role | Notes |
 |---|---|---|
@@ -182,7 +182,7 @@ hermes config set web.keyless_fallback false            # no anonymous vendor fa
 # --- privacy / hygiene ---
 hermes config set telemetry.shared_metrics.enabled false
 hermes config set telemetry.shared_metrics.send false
-hermes plugins disable browser/browser_use              # camofox is the browser now
+hermes plugins disable browser/browser_use              # camofox is the browser
 ```
 (Optionally disable unused bundled skills to slim every session's context.)
 
@@ -197,7 +197,7 @@ restart gotcha below never triggers:
 # official catalog — camofox browser tools (browser_*) — verified v1.2.3
 hermes plugins install camofox
 
-# web_search provider (our repo — pure Python stdlib, no extra deps) — verified v1.2 / 96663bb
+# web_search provider (the guide author's repo — pure Python stdlib, no extra deps) — verified v1.2 / 96663bb
 hermes plugins install ambadran/hermes-web-camofox-search
 
 # web_extract provider (third-party, unmodified upstream).
@@ -325,7 +325,7 @@ Then in the WebUI (`https://<your-domain>`, password = `HERMES_WEBUI_PASSWORD`):
 | crawl4ai image | `unclecode/crawl4ai` (Docker Hub) | ✅ official |
 | camofox image | built from `jo-inc/camofox-browser` `Dockerfile.ci` | official repo, one documented build step |
 | camofox plugin | Hermes official catalog | ✅ official |
-| web-camofox-search plugin | `ambadran/hermes-web-camofox-search` | **ours** — one ~150-line stdlib Python file |
+| web-camofox-search plugin | `ambadran/hermes-web-camofox-search` | built for this guide — one ~150-line stdlib Python file |
 | web-crawl4ai plugin | `SolerSoft/hermes-crawl4ai` | third-party, unmodified upstream |
 | hermes-webui image | `ghcr.io/nesquena/hermes-webui` | **custom build** (source: nesquena/hermes-webui; compose entrypoint override handles .install.lock/chmod) |
 | caddy image | `serfriz/caddy-cloudflare` (Docker Hub) | **custom build** (caddy + Cloudflare DNS TLS module) |
@@ -334,7 +334,7 @@ Zero patches to Hermes core code. `/opt/hermes` in both containers comes
 untouched from the official image (the `hermes-agent-src` named volume just
 persists it).
 
-## Appendix B — Reference: what the live config.yaml looks like
+## Appendix B — Reference: the resulting config.yaml (after step 6)
 
 ```yaml
 model:

@@ -10,7 +10,7 @@ extract backend, and the TLS edge.
 |---|---|
 | `4A-FROM_SCRATCH.md` | Manual pathway (pathway 1): direct compose on the host, caddy edge |
 | `4B-COOLIFY.md` | Coolify pathways (2/3): Pi control plane + traefik edge, git-push deploys |
-| `4C-BACKUP_RESTORE.md` | `hermes backup`/`import`, the complete backup list, new-rig flow, S3 end state |
+| `4C-BACKUP_RESTORE.md` | `hermes backup`/`import`, the complete backup list, new-machine flow, S3 end state |
 | `docker/compose.yml` | Coolify variant — 4 services, no edge, `${VAR}` env (11 vars in Coolify's UI) |
 | `docker/compose-edge.yml` | Pathway 1 variant — + caddy, `.env` interpolation, pinned digests |
 | `docker/Caddyfile` | Pathway 1 TLS edge (DNS-01 via Cloudflare; replace `<your-domain>`) |
@@ -35,7 +35,7 @@ step 12 / 4B steady-state.
 
 | | **1 — direct compose** | **2 — Coolify co-located** | **3 — external Coolify control plane** |
 |---|---|---|---|
-| Setup | `docker compose up -d` on the host | Coolify installed on the **same** host | Coolify on a **separate device** (Raspberry Pi / personal VPS) on the same NetBird |
+| Setup | `docker compose up -d` on the host | Coolify installed on the **same** host | Coolify on a **separate device** (Raspberry Pi / personal VPS) on the same LAN (plus NetBird for your own device access) |
 | Monitoring | none (ssh + `docker ps`) | Coolify dashboard (containers, host stats, logs) | Coolify dashboard, reachable from any NetBird device |
 | Deploys | manual (edit + `docker compose up`) | Coolify deploys on git push | Coolify deploys on git push |
 | Env / secrets | on the host (`.env` files) | centralized in Coolify's env UI | centralized in Coolify's env UI |
@@ -50,9 +50,9 @@ reverse proxy, no monitoring. Simplest, zero extra moving parts — `4A`.
 
 **Pathway 2 — Coolify on the same machine.** All Coolify benefits with no
 extra device — the option for readers who don't want to buy a Pi or rent a VPS
-for pathway 3. ⚠ On a host running near its RAM ceiling (the profile rig does
-— see its known-issues table), co-locating Coolify's footprint worsens the
-known OOM problem — choose pathway 2 only on a machine with real RAM headroom.
+for pathway 3. ⚠ On a RAM-tight host, co-locating Coolify's footprint worsens
+OOM risk (the X99 hardware profile documents its OOM situation in its
+known-issues table) — choose pathway 2 only on a machine with real RAM headroom.
 
 **Pathway 3 — external Coolify control plane.**
 - **Git-driven deploys:** push to `main` → Coolify pulls → compose redeploy

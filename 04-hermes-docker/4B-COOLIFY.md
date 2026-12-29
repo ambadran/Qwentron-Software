@@ -32,10 +32,10 @@ dashboard + deploy orchestration. (Pathway 1, by contrast, swaps
 coolify-proxy for caddy — same shape: the TLS edge sits on the AI host.)
 
 **Pathway 2** (Coolify on the AI host itself) uses this same doc — skip the Pi
-steps, run steps 3–9 on the AI host. ⚠ On a host running near its RAM ceiling
-(the profile rig does — see its known-issues table), co-locating Coolify
-worsens the known OOM problem; pathway 2 is mainly for readers who don't want
-to buy a Pi or rent a VPS.
+steps, run steps 3–9 on the AI host. ⚠ On a RAM-tight host, co-locating
+Coolify worsens OOM risk (the X99 hardware profile documents its OOM
+situation in its known-issues table); pathway 2 is mainly for readers who
+don't want to buy a Pi or rent a VPS.
 
 ## Step 1 — The Pi
 
@@ -76,8 +76,8 @@ Cloudflare's proxy can never reach them.
    management link never crosses NetBird), auth = an SSH key you add to the
    AI host. Coolify *validates* the server — this may install Docker and
    **restart the Docker service** (all containers blip briefly; bare-metal
-   llama-swap is unaffected). On the migration to a fresh rig this happens
-   before anything is running — zero impact.
+   llama-swap is unaffected). On a fresh machine this happens before anything
+   is running — zero impact.
 2. **Add this GitHub repo** with a **fine-grained read-only PAT** (no write
    tokens — pushes stay human-only).
 3. **New application:** this repo (branch `main`),
@@ -100,6 +100,7 @@ Coolify auto-creates one editable slot per `${VAR}` in the compose file; the
 | `GH_TOKEN` / `GITHUB_TOKEN` (same) | 🔒 | fine-grained **read-only** PAT |
 | `HOST_HOME` | | the AI host user's home, e.g. `/home/<host-user>` (bind-mount source) |
 | `WANTED_UID` / `WANTED_GID` | | `id -u` / `id -g` of that user (volume ownership) |
+| `CAMOFOX_TIMEZONE` | | your IANA timezone (defaults to `Africa/Cairo` — set it for your location) |
 
 There is **no** `CLOUDFLARE_API_TOKEN` or `NETBIRD_IP` in this variant — caddy
 is gone; TLS is configured in Coolify (step 5).

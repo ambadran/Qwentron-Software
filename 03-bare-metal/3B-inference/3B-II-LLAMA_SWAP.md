@@ -3,7 +3,7 @@
 llama-swap (<https://github.com/mostlygeek/llama-swap>) is a reverse proxy in front of `llama-server`.
 
 ## What it does (and why it is mandatory)
-1. **Crash-proofing — the big one.** It re-runs `llama-server` automatically whenever the OS kills the process for whatever reason. This host exhausts its system RAM under heavy multi-session use and the kernel OOM-killer kills `llama-server` — without llama-swap, every crash is a manual restart. With it, you just notice one unusually long prefill afterwards.
+1. **Crash-proofing — the big one.** It re-runs `llama-server` automatically whenever the OS kills the process for whatever reason. The reference host (X99 profile) exhausts its system RAM under heavy multi-session use, and the kernel OOM-killer kills `llama-server` — without llama-swap, every crash is a manual restart. With it, you just notice one unusually long prefill afterwards.
 2. **Model switching (the next use case).** When an HTTP request arrives for a different registered model, it kills the current `llama-server` instance and spins up the requested one. Example: register an abliterated variant, pick it in Hermes' model dropdown, and the next prompt triggers the swap — zero manual work.
 3. **Warm boot.** `hooks.on_startup.preload` launches and loads the model's weights into VRAM at service start, so the first request is not a cold load.
 
@@ -27,7 +27,7 @@ Config facts (verified against llama-swap's official config schema, 2026-12):
 | `hooks.on_startup.preload` | model ID | Warm boot: load weights into VRAM at service start. |
 | `models.<id>.ttl` | `0` | `0` = **never** auto-unload (single-model rig). A positive N unloads the model after N s of inactivity. |
 | `${PORT}` in `cmd` | — | llama-swap auto-assigns the upstream port (from `startPort`, default 5800) and substitutes the macro. llama-swap itself owns the stable address (`:9931` here) that Hermes hits. |
-| `--api-key <key>` in `cmd` | — | The API key is written as a **literal** in config.yaml (user decision). It is only used by this service and the phase-4 containers. Never commit a config with the real key. |
+| `--api-key <key>` in `cmd` | — | The API key is written as a **literal** in config.yaml (deliberate choice). It is only used by this service and the phase-4 containers. Never commit a config with the real key. |
 
 ## systemd unit
 `/etc/systemd/system/llama-swap.service` — copy `templates/llama-swap.service` and fill the placeholders (`<USER>`, `<API_KEY>`).

@@ -7,7 +7,7 @@
 #   curl -Ns http://localhost:9931/logs/stream/upstream
 #
 # Fill in every <PLACEHOLDER> — including <API_KEY>. The key is written as a
-# literal in this file (user decision). Never commit a config with the real key.
+# literal in this file (deliberate choice). Never commit a config with the real key.
 #
 # Flag-by-flag explanation of the llama-server cmd: ../3B-III-LLAMA_SERVER_FLAGS.md
 

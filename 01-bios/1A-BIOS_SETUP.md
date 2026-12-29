@@ -27,7 +27,7 @@ Two things cannot be fixed in software:
 
 ## Notes
 - **Entering the BIOS:** on X99 boards, press **F2** repeatedly at power-on.
-- **Other settings:** no further important BIOS settings are known (confirmed by the original builder, 2026-12-22). If a setting on your board proves necessary, document it in your hardware profile.
+- **Other settings:** no further important BIOS settings are known for X99-class boards. If a setting on your board proves necessary, document it in your hardware profile.
 
 ## Verify
 > ⚠ There is no OS at this stage — run this check **after phase 2 (OS install) is complete**, from the installed system (the installer's live environment also works).
@@ -36,4 +36,4 @@ Two things cannot be fixed in software:
 lspci | grep -iE 'vga|3d|display'   # BOTH GPUs should be listed as PCI devices
 ```
 
-(The 5070 Ti appears here from its PCI configuration space even though the driver cannot init it yet — the driver-level WRP2 failure only becomes visible in phase 3, where it is fixed.)
+(The 5070 Ti appears here from its PCI configuration space even though the driver cannot init it yet — the driver-level WPR2 failure only becomes visible in phase 3, where it is fixed.)

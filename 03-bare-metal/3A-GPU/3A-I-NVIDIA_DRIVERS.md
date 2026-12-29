@@ -32,14 +32,14 @@ Fix them in that order.
 sudo apt install --install-recommends linux-generic-hwe-24.04
 sudo reboot
 ```
-The HWE (hardware-enablement) kernel carries the newer PCI/BIOS resource allocation the board needs. After reboot the BAR0 error is gone and the WRP2 error now appears in dmesg — problem 1 dead, problem 2 next.
+The HWE (hardware-enablement) kernel carries the newer PCI/BIOS resource allocation the board needs. After reboot the BAR0 error is gone and the WPR2 error now appears in dmesg — problem 1 dead, problem 2 next.
 
 > ⚠ **Anti-pattern (verified on this rig):** adding `cpu=realloc` to the GRUB command line (`/etc/default/grub`) — the fix half the internet recommends for BAR allocation errors — **does NOT work** on this platform. It does not fix `BAR0 failed to allocate memory`. Only the HWE kernel update does. Do not waste time on it.
 
 ### Fix 2 — `WPR2 already up` → boot-time PCIe reset (the big boss)
 **Background:** Blackwell's GSP secure-boot flow requires the WPR2 region to be torn down before GSP init. X99-class BIOS leaves WPR2 set at cold boot, so the driver's first probe fails and the card never appears. The only working recovery without a full reboot is a **PCIe Secondary Bus Reset (SBR)** on the upstream root port — during SBR the GPU's own FMC tears WPR2 down, and the driver's re-probe then succeeds. (Sources: NVIDIA open-gpu-kernel-modules [#1080](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1080), [#1442](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1442). This is a platform × architecture property, not a board-model property — any 50-series card in an X99-class machine needs this.)
 
-**The deployed solution** (running in production 3+ months as of 2026-11): a boot script + systemd unit that:
+**The solution** (field-verified, in service 3+ months at time of writing): a boot script + systemd unit that:
 1. waits 30 s for the OS to settle (`WAITING`),
 2. removes the 5070 Ti's PCI functions (`pci remove`),
 3. pulses SBR on the upstream root port (`setpci BRIDGE_CONTROL`),
@@ -56,7 +56,7 @@ sudo systemctl enable nvidia-5070ti-init.service
 sudo reboot
 ```
 
-⚠ **BDFs are hardcoded.** The script targets this rig's addresses: GPU functions `0000:05:00.0` / `0000:05:00.1` behind root port `0000:00:03.0`. On another machine, find yours with `lspci -tv` and edit the script (no auto-detect by design — decision 2026-11-21). If multiple cards sit behind the same root port (same secondary bus), one SBR pulse + one rescan covers all of them — only the `remove` lines must list every card's functions.
+⚠ **BDFs are hardcoded.** The script targets this rig's addresses: GPU functions `0000:05:00.0` / `0000:05:00.1` behind root port `0000:00:03.0`. On another machine, find yours with `lspci -tv` and edit the script (no auto-detect by design). If multiple cards sit behind the same root port (same secondary bus), one SBR pulse + one rescan covers all of them — only the `remove` lines must list every card's functions.
 
 Notes:
 - The RTX 3090 (Ampere) is immune to WPR2 — the script exists for the 5070 Ti and deliberately leaves the 3090 alone.

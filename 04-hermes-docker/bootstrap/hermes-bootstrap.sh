@@ -8,7 +8,7 @@
 # What it does:
 #   1.  Installs the host hermes CLI (skipped if present)
 #   2.  Writes ~/.hermes/.env (Hermes runtime env) — adds missing keys only
-#   3.  Removes the stale SEARXNG_URL key (SearXNG retired 2026-12-26)
+#   3.  Removes a stale SEARXNG_URL key if present (agents restored from a pre-camofox backup)
 #   4.  Writes ~/docker/hermes/.env (compose interpolation) + copies the
 #       compose file and Caddyfile from this repo (only if missing)
 #   5.  Sets hermes config (model, web backends, agent behavior, telemetry,
@@ -114,7 +114,7 @@ if [[ $VERIFY_ONLY -eq 0 && -f "$HERMES_HOME/.env" ]]; then
   if grep -q '^SEARXNG_URL=' "$HERMES_HOME/.env"; then
     grep -v '^SEARXNG_URL=' "$HERMES_HOME/.env" > "$HERMES_HOME/.env.tmp" \
       && mv "$HERMES_HOME/.env.tmp" "$HERMES_HOME/.env"
-    pass "removed stale SEARXNG_URL (SearXNG retired)"
+    pass "removed stale SEARXNG_URL (pre-camofox restore)"
   fi
   chmod 600 "$HERMES_HOME/.env"
 fi
@@ -175,7 +175,7 @@ else
   hermes config set telemetry.shared_metrics.enabled false
   hermes config set telemetry.shared_metrics.send false
 
-  # camofox is the browser now — the headless-chromium plugin goes away
+  # camofox is the browser — the stock headless-chromium plugin is disabled
   hermes plugins disable browser/browser_use
   pass "hermes config applied"
 fi

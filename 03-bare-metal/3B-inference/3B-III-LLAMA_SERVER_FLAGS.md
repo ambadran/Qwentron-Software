@@ -1,6 +1,6 @@
 # llama-server command — flag by flag
 
-The exact command as run on the profile rig (X99 + 3090 + 5070 Ti, Qwen3.8-27B, 2026-12):
+The exact command as run on the reference X99 machine (Qwen3.8-27B, 2026-12):
 
 ```bash
 /home/<host-user>/llama.cpp/llama.cpp-cuda/llama.cpp2/build-cuda/bin/llama-server \
@@ -27,7 +27,7 @@ The exact command as run on the profile rig (X99 + 3090 + 5070 Ti, Qwen3.8-27B, 
   --port ${PORT}
 ```
 
-This section explains **why** each bit was chosen. Numbers for the profile rig: 40 GB combined VRAM (24 GB RTX 3090 + 16 GB RTX 5070 Ti), 64 GB host RAM, ~29 GB model weights, ~8 GB KV pool.
+This section explains **why** each bit was chosen. Numbers for the reference X99 machine: 40 GB combined VRAM (24 GB RTX 3090 + 16 GB RTX 5070 Ti), 64 GB host RAM, ~29 GB model weights, ~8 GB KV pool.
 
 ## The model
 
@@ -70,7 +70,7 @@ This section explains **why** each bit was chosen. Numbers for the profile rig: 
 |---|---|
 | `--spec-type draft-mtp` | Speculative decoding using the model's own **MTP** (multi-token prediction) head as the drafter. Qwen3.8-27B was trained with an MTP module; the draft head proposes the next token(s), the full model verifies in one pass — more tokens per step, identical output (verification guarantees the same distribution), zero quality loss. The single biggest decode-speed win in this command. |
 | `--spec-draft-n-max 2` | The draft head proposes at most 2 tokens per step. 2 is the sweet spot: more drafts means more wasted verification compute when the draft is wrong; the MTP module (trained with multiple steps) keeps 2 a reliable hit rate. |
-| `--api-key <key>` | The llama-server OpenAI-compatible endpoint requires this Bearer key; Hermes is configured with the same one. In this repo: **placeholder only** — on the host the key is written as a literal in config.yaml (user decision) and never appears in git. |
+| `--api-key <key>` | The llama-server OpenAI-compatible endpoint requires this Bearer key; Hermes is configured with the same one. In this repo: **placeholder only** — on the host the key is written as a literal in config.yaml (deliberate choice) and never appears in git. |
 | `--jinja` | Use the chat template embedded in the GGUF (Jinja). Qwen3.8's message formatting — thinking mode, tool calls, system-message handling — is defined by that template; hand-rolling formatting breaks model behavior. Non-negotiable for Qwen models. |
 | `--host 0.0.0.0 --port ${PORT}` | Listen on all interfaces (the Hermes containers reach the host via the Docker network / host gateway). `${PORT}` is substituted by llama-swap, which owns the stable port (`:9931`) and assigns the upstream port automatically. |
 

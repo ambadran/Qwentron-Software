@@ -9,15 +9,14 @@
 [Unit]
 Description=llama-swap Model Proxy
 After=network.target
-# Explicit ordering on top of the ExecStartPre state-file gate (the original
-# unit had a comment inviting this line; it was never filled in)
+# Explicit ordering on top of the ExecStartPre state-file gate
 After=nvidia-5070ti-init.service
 Wants=network-online.target
 
 [Service]
 Type=simple
 User=<USER>
-# Matches the production unit. The config carries the key as a literal (see
+# The config carries the key as a literal (see
 # templates/llama-swap-config.yaml); this variable is kept for parity.
 # Never commit a real key.
 Environment="LLAMA_API_KEY=***

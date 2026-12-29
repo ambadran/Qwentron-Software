@@ -7,7 +7,7 @@
 # (template: .env.example). Hermes runtime secrets come from
 # ~/.hermes/.env (created by ../bootstrap/hermes-bootstrap.sh).
 #
-# Pinned 2026-12-27 (digests verified on the live rig).
+# Pinned 2026-12-27 (digests verified on the reference X99 machine).
 
 services:
   crawl4ai:
@@ -31,8 +31,8 @@ services:
       - CAMOFOX_API_KEY=${CAMOFOX_API_KEY:-}
       - CAMOFOX_CRASH_REPORT_ENABLED=false   # their telemetry off
       - CAMOFOX_LOCALE=en-US                 # must be set together with TIMEZONE
-      - CAMOFOX_TIMEZONE=Africa/Cairo        # (validated at startup; BCP-47 + IANA)
-      # Keepalive (root-cause fix for recurring Google /sorry walls): one browser
+      - CAMOFOX_TIMEZONE=${CAMOFOX_TIMEZONE:-Africa/Cairo}  # your IANA timezone (validated at startup)
+      # Keepalive (prevents repeated queries being bot-walled): one browser
       # 24/7, one stable fingerprint + accumulating Google cookies.
       - CAMOFOX_KEEPALIVE_USERS=hermes-websearch
       - BROWSER_IDLE_TIMEOUT_MS=0

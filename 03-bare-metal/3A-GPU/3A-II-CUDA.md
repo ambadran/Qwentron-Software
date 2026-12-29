@@ -18,7 +18,7 @@ Add to `~/.bash_aliases`:
 ```bash
 export PATH=/usr/local/cuda-13.1/bin${PATH:+:${PATH}}
 ```
-⚠ Optional addition (not in the original notes; my flag): if you ever hand-compile CUDA programs you will also typically want the library directory:
+⚠ Optional addition: if you ever hand-compile CUDA programs you will also typically want the library directory:
 ```bash
 export LIBRARY_PATH=/usr/local/cuda-13.1/lib64${LIBRARY_PATH:+:${LIBRARY_PATH}}
 ```
