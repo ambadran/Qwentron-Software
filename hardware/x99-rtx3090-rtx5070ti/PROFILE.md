@@ -39,7 +39,7 @@ The platform is deliberately old and the GPUs deliberately new. The trade:
 
 | Issue | Symptom | Fix | Status |
 |---|---|---|---|
-| BAR0 allocation | `dmesg`: `BAR0 failed to allocate memory`, 5070 Ti missing | HWE kernel (NOT `cpu=realloc` in GRUB — verified non-working) | Fixed |
+| BAR0 allocation | `dmesg`: `BAR0 failed to allocate memory`, 5070 Ti missing | HWE kernel (NOT `pci=realloc` in GRUB — verified non-working) | Fixed |
 | WPR2 (Blackwell GSP) | `dmesg`: `unexpected WPR2 already up`, 5070 Ti missing | Boot-time PCIe Secondary Bus Reset: `5070ti-init.sh` + `nvidia-5070ti-init.service` (`scripts/`) | Fixed — running 3+ months |
 | Host-RAM OOM | kernel OOM-killer kills `llama-server` every few days of heavy use (64 GB − 56 GiB `--cache-ram` ≈ zero headroom) | llama-swap auto-restart (survivable) | Managed |
 | Zero VRAM headroom | boot log: `--fit` refuses to shrink (`-ngl 999` pinned); `cudaMalloc failed` retry during MTP draft-context creation (self-recovers) | Accepted characteristic of the 40 GB budget | Accepted |

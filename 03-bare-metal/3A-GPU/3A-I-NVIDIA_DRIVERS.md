@@ -34,7 +34,7 @@ sudo reboot
 ```
 The HWE (hardware-enablement) kernel carries the newer PCI/BIOS resource allocation the board needs. After reboot the BAR0 error is gone and the WPR2 error now appears in dmesg — problem 1 dead, problem 2 next.
 
-> ⚠ **Anti-pattern (verified on this rig):** adding `cpu=realloc` to the GRUB command line (`/etc/default/grub`) — the fix half the internet recommends for BAR allocation errors — **does NOT work** on this platform. It does not fix `BAR0 failed to allocate memory`. Only the HWE kernel update does. Do not waste time on it.
+> ⚠ **Anti-pattern (verified on this rig):** adding `pci=realloc` to the GRUB command line (`/etc/default/grub`) — the fix half the internet recommends for BAR allocation errors — **does NOT work** on this platform. It does not fix `BAR0 failed to allocate memory`. Only the HWE kernel update does. Do not waste time on it.
 
 ### Fix 2 — `WPR2 already up` → boot-time PCIe reset (the big boss)
 **Background:** Blackwell's GSP secure-boot flow requires the WPR2 region to be torn down before GSP init. X99-class BIOS leaves WPR2 set at cold boot, so the driver's first probe fails and the card never appears. The only working recovery without a full reboot is a **PCIe Secondary Bus Reset (SBR)** on the upstream root port — during SBR the GPU's own FMC tears WPR2 down, and the driver's re-probe then succeeds. (Sources: NVIDIA open-gpu-kernel-modules [#1080](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1080), [#1442](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1442). This is a platform × architecture property, not a board-model property — any 50-series card in an X99-class machine needs this.)
@@ -48,7 +48,9 @@ The HWE (hardware-enablement) kernel carries the newer PCI/BIOS resource allocat
 
 Install:
 ```bash
+cd ~ && [ -d Qwentron-Software ] || git clone https://github.com/ambadran/Qwentron-Software
 cd Qwentron-Software
+sudo apt install -y pciutils                     # setpci — used by the init script
 sudo install -m 755 hardware/x99-rtx3090-rtx5070ti/scripts/5070ti-init.sh /usr/local/bin/5070ti-init.sh
 sudo cp hardware/x99-rtx3090-rtx5070ti/scripts/nvidia-5070ti-init.service /etc/systemd/system/
 sudo systemctl daemon-reload

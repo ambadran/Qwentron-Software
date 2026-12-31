@@ -84,7 +84,7 @@ add_missing_key() {
   elif [[ $VERIFY_ONLY -eq 1 ]]; then
     warn "$key missing from ${file} (full mode will add it)"
   else
-    printf '%s=%s\n' "$key" "$value" >> "$file"
+    printf "%s='%s'\n" "$key" "$value" >> "$file"   # quoted: survives source/dotenv with special chars
     pass "$key added to ${file}"
   fi
 }
@@ -99,6 +99,7 @@ elif [[ $VERIFY_ONLY -eq 1 ]]; then
   warn "hermes CLI not installed"
 else
   curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+  export PATH="$HOME/.local/bin:$PATH"   # may not be in PATH in this shell yet
   pass "hermes CLI installed (a cosmetic 'pnpm out of sync' warning is normal)"
 fi
 
@@ -122,10 +123,19 @@ fi
 say "3. ${COMPOSE_DIR}/.env (compose interpolation) + compose files"
 if [[ $VERIFY_ONLY -eq 0 ]]; then
   mkdir -p "$COMPOSE_DIR"
-  cp -n "$SCRIPT_DIR/../docker/compose-edge.yml" "$COMPOSE_DIR/docker-compose.yml" 2>/dev/null \
-    && pass "copied compose-edge.yml -> docker-compose.yml" || skip "docker-compose.yml"
-  cp -n "$SCRIPT_DIR/../docker/Caddyfile" "$COMPOSE_DIR/Caddyfile" 2>/dev/null \
-    && pass "copied Caddyfile (replace <your-domain>)" || skip "Caddyfile"
+  # cp -n exits 0 even when it skips, so check first to report truthfully
+  if [[ -f "$COMPOSE_DIR/docker-compose.yml" ]]; then
+    skip "docker-compose.yml"
+  else
+    cp "$SCRIPT_DIR/../docker/compose-edge.yml" "$COMPOSE_DIR/docker-compose.yml" \
+      && pass "copied compose-edge.yml -> docker-compose.yml" || warn "compose-edge.yml copy failed"
+  fi
+  if [[ -f "$COMPOSE_DIR/Caddyfile" ]]; then
+    skip "Caddyfile"
+  else
+    cp "$SCRIPT_DIR/../docker/Caddyfile" "$COMPOSE_DIR/Caddyfile" \
+      && pass "copied Caddyfile (replace <your-domain>)" || warn "Caddyfile copy failed"
+  fi
 fi
 add_missing_key "$COMPOSE_DIR/.env" WANTED_UID "$(id -u)"
 add_missing_key "$COMPOSE_DIR/.env" WANTED_GID "$(id -g)"
@@ -152,8 +162,7 @@ else
   hermes config set model.provider custom
   hermes config set model.base_url "${MODEL_BASE_URL:-http://172.17.0.1:9931/v1}"
   hermes config set model.default "$MODEL_NAME"
-  hermes config set model.key_env LLAMA_API_KEY
-  hermes config set model.api_key "$LLAMA_API_KEY"
+  hermes config set model.key_env LLAMA_API_KEY   # key stays in env — never in config.yaml
   hermes config set model.context_length "${CONTEXT_LENGTH:-240128}"
 
   hermes config set auxiliary.vision.provider custom

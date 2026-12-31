@@ -31,7 +31,6 @@ hermes import ~/qw-backup-<date>.zip --force     # restore on the target rig
 | 2 | **Project context** — the workspace (`~/hermes-workspace`: `projects/`, `.hermes.md`, analysis folders) | its git repos (below) | ~150 MB |
 | 3 | **Host identity** — `~/.gitconfig` (in-container git identity) + `~/.ssh` (your PC's keys in authorized_keys, known_hosts) | `tar czf host-identity.tar.gz -C ~ .gitconfig .ssh` | KB |
 | 4 | **Model weights** (~29 GB GGUF + mmproj) | from your model backup drive (or re-download from the source) | ~29 GB |
-| 5 | **NetBird** — nothing to back up for a fresh identity; if you ever need the *same* 100.x IP, back up `~/.netbird` instead | — | KB |
 
 **Not backed up — rebuilt from this repo:** the hermes install (4A step 6),
 the llama.cpp build (phase 3), the camofox image (bootstrap), the llama-swap

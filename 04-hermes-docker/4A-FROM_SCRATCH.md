@@ -87,7 +87,14 @@ chmod 600 ~/.hermes/.env
 ```
 > Rule: secrets live only in these two `.env` files — never in the workspace,
 > never in config.yaml, never in git. (`bootstrap/hermes-bootstrap.sh` writes
-> both files for you, adding missing keys only.)
+> both files for you, adding missing keys only.) Single-quote values that
+> contain special characters (`#`, spaces, `&`, `$`).
+>
+> **Note:** `CAMOFOX_API_KEY` is deliberately NOT in File B. In this stack the
+> Hermes process never receives it: camofox's core API is open, and the
+> Bearer key only gates camofox's cookie-import routes, which we leave
+> disabled. (The key still lives in File A, where the camofox service itself
+> uses it.)
 
 ## Step 3 — Build the pinned camofox image (one-time)
 
@@ -156,8 +163,7 @@ All settings via `hermes config set` (never hand-edit config.yaml):
 hermes config set model.provider custom
 hermes config set model.base_url http://172.17.0.1:9931/v1
 hermes config set model.default <MODEL_NAME>            # e.g. Qwen3.8-27B-Q8-MTP; check /v1/models
-hermes config set model.key_env LLAMA_API_KEY
-hermes config set model.api_key <LLAMA_API_KEY>
+hermes config set model.key_env LLAMA_API_KEY   # key stays in env — never in config.yaml
 hermes config set model.context_length 240128           # must match llama-swap context size
 
 # --- auxiliary models ride the same local endpoint ---
@@ -278,14 +284,17 @@ docker compose logs -f hermes-agent   # watch first boot; Ctrl-C when settled
 ## Step 11 — Verification gates (each must pass before you trust the layer)
 
 ```bash
+set -a; . ~/docker/hermes/.env; set +a   # shell vars for the gates below
+
 # 1. LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
 docker compose exec hermes-agent curl -sf http://172.17.0.1:9931/health
 # If that fails on a fresh install: point model.base_url at
 # http://172.19.0.1:9931/v1 — the container's own bridge gateway.
 # llama-swap listens on 0.0.0.0:9931, so either address works.
 
-# 2. camofox (health + browser connected)
-curl -s -H "Authorization: Bearer $CAMOFOX_API_KEY" http://127.0.0.1:9377/health
+# 2. camofox (health + browser connected) — no auth header: the core API is
+#    open in this stack (see Step 2 note on CAMOFOX_API_KEY)
+curl -s http://127.0.0.1:9377/health
 # expect: {"ok":true,"engine":"camoufox","browserConnected":true,...}
 
 # 3. crawl4ai

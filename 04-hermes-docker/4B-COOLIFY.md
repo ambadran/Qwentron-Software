@@ -170,12 +170,14 @@ image (built once, ~3–5 min). For a **restored** agent (4C): run
 1. Deploy in Coolify → all 4 services green.
 2. On the AI host:
    ```bash
+   set -a; . ~/docker/hermes/.env; set +a   # shell vars for the gates below
    # LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
    docker exec hermes-agent curl -sf http://172.17.0.1:9931/health
    # If that fails on a fresh install: point model.base_url at
    # http://172.19.0.1:9931/v1 — the container's own bridge gateway.
    # llama-swap listens on 0.0.0.0:9931, so either address works.
-   curl -s -H "Authorization: Bearer ***" http://127.0.0.1:9377/health
+   # camofox: no auth header — core API is open in this stack (4A Step 2 note)
+   curl -s http://127.0.0.1:9377/health
    curl -s -H "Authorization: Bearer ***" http://127.0.0.1:11235/health | head -5
    ```
 3. Test the domain **before** moving DNS**: point `<domain>` at the AI

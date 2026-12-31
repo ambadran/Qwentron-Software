@@ -9,8 +9,12 @@
 [Unit]
 Description=llama-swap Model Proxy
 After=network.target
-# Explicit ordering on top of the ExecStartPre state-file gate
+# Explicit ordering on top of the ExecStartPre state-file gate. With
+# Type=simple the init unit is "active" the moment its script spawns, so
+# After= only orders START — the real gate is the ExecStartPre state-file
+# loop below. Wants= makes the dependency explicit either way.
 After=nvidia-5070ti-init.service
+Wants=nvidia-5070ti-init.service
 Wants=network-online.target
 
 [Service]

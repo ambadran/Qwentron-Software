@@ -14,7 +14,7 @@ sudo apt install -y libssl-dev libnccl-dev libnccl2
 git clone https://github.com/ggml-org/llama.cpp
 cd llama.cpp
 ```
-The llama-swap template uses a `<LLAMA_SERVER_BIN>` placeholder for the binary path (a standard fresh clone builds to `~/llama.cpp/build-cuda/bin/llama-server`).
+The llama-swap template uses a `<LLAMA_SERVER_BIN>` placeholder for the binary path (a standard fresh clone builds to `~/llama.cpp/build-cuda/bin/llama-server`). The reference X99 machine keeps its source tree at `~/llama.cpp/llama.cpp-cuda/llama.cpp2` — 3B-III shows that machine's actual path; the placeholder absorbs the difference.
 
 ## 3. Configure
 ```bash

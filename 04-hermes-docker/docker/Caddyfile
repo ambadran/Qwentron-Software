@@ -8,7 +8,7 @@
 # via the API token. The DNS A record stays DNS-only (grey cloud) → NetBird IP.
 <your-domain> {
 	tls {
-		dns cloudflare $CLOUDFLARE_API_TOKEN
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 	}
 	reverse_proxy hermes-webui:8787
 }

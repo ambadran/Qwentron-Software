@@ -50,7 +50,7 @@ Why: key-only SSH is solid, but only inside the LAN. NetBird (WireGuard-based) g
 2. On the server (via LAN SSH):
    ```bash
    curl -fsSL https://pkgs.netbird.io/install.sh | sh
-   netbird up --management-url <domain of your self-hosted netbird> --setup-key <setup key from step 1>
+   sudo netbird up --management-url <domain of your self-hosted netbird> --setup-key <setup key from step 1>
    ```
    > **Source of these commands:** the NetBird dashboard's own output — always copy them from the dashboard, because if NetBird changes its CLI syntax in a future update, the dashboard will reflect it. Reference: NetBird docs (doc.netbird.io), self-hosted Linux installation.
 3. Confirm the connection:
