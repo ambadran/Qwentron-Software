@@ -2,7 +2,7 @@
 
 The complete software stack to bring a Qwentron-class machine up and running — from BIOS to a fully operational local AI assistant. Written for humans, in four phases, each ending with a verification gate.
 
-Phases 1–3 are written from the reference machine (the X99 hardware profile below); phase 4 (Hermes AI services) is fully documented: `04-hermes-docker/` holds both deployment pathways (direct compose / Coolify), backup & restore, pinned compose files, and the bootstrap script.
+Phases 1–3 are written from the reference machine (the X99 hardware profile below); phase 4 (Hermes AI services) is fully documented: `04-hermes-docker/` holds all three deployment pathways (direct compose / co-located Coolify / external Coolify control plane), backup & restore, pinned compose files, and the bootstrap script.
 
 ## Phases
 

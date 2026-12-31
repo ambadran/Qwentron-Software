@@ -3,7 +3,7 @@
 **Scope:** the complete Hermes software stack on a fresh Ubuntu host — end state:
 all five services running (agent gateway, web UI, camofox, crawl4ai, caddy).
 **Assumed already up:** phases 1–3 of this repo — llama-swap serving the model at
-`172.17.0.1:9931` (OpenAI-compatible `/v1`), Docker Engine + Compose v2 installed.
+`172.17.0.1:9931` (OpenAI-compatible `/v1`). Docker is installed in step 0.
 
 Verified against the live system 2026-12-26; version pins 2026-12-27.
 Zero patches to Hermes core code — every deviation from stock is a named,
@@ -46,6 +46,11 @@ host
 | GitHub account + **fine-grained PAT (read-only)** | in-container `gh`; **no write tokens for the agent — pushes are human-only** |
 | Host user | owns `~/.hermes`, `~/docker/hermes`, `~/hermes-workspace` |
 
+> Docker + Compose v2: installed in this step (below) — phases 1–3 don't need
+> it, and no earlier doc installs it.
+
+Host packages:
+
 > The A record is DNS-only on purpose: the host is reachable only over NetBird,
 > so Cloudflare's proxy (orange cloud) could never reach it.
 
@@ -58,6 +63,10 @@ curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive.gpg] https://cli.github.com/packages stable main" \
   | sudo tee /etc/apt/sources.list.d/github-cli.list
 sudo apt update && sudo apt install -y gh
+
+# Docker Engine + Compose v2 (official convenience script: docker-ce + compose plugin)
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER"   # then open a NEW shell / re-SSH (group change)
 ```
 
 ## Step 1 — Directory skeleton
@@ -65,8 +74,10 @@ sudo apt update && sudo apt install -y gh
 ```bash
 mkdir -p ~/docker/hermes
 mkdir -p ~/hermes-workspace
-mkdir -p ~/.hermes/plugins ~/.hermes/gh-config
+mkdir -p ~/.hermes/plugins ~/.hermes/gh-config ~/.hermes/uv-cache
 ```
+(`~/.hermes/uv-cache` is a compose bind source — like `~/hermes-workspace`,
+Docker would create it as root:root on first start if it doesn't exist.)
 
 ## Step 2 — Secrets (generate, never commit)
 
@@ -128,8 +139,8 @@ prevents repeated queries being bot-walled). Service map:
 | `hermes-webui` | the chat UI | `127.0.0.1:8787`; entrypoint override clears a stale install lock |
 | `caddy` | TLS edge | binds `${NETBIRD_IP}:80/443`; DNS-01 via Cloudflare token |
 
-Network: fixed bridge `br-hermes` on `172.19.0.0/16` (your UFW rule
-`9931/tcp from 172.19.0.0/16` — Hermes → llama-swap — depends on this subnet).
+Network: fixed bridge `br-hermes` on `172.19.0.0/16` (your UFW rule allowing
+9931 from `172.19.0.0/16` — Hermes → llama-swap, 2B §4 — depends on this subnet).
 
 ## Step 5 — `~/docker/hermes/Caddyfile`
 
@@ -139,7 +150,7 @@ proxying to the webui:
 ```
 <your-domain> {
 	tls {
-		dns cloudflare $CLOUDFLARE_API_TOKEN
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
 	}
 	reverse_proxy hermes-webui:8787
 }

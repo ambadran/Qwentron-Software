@@ -75,7 +75,9 @@ This flow also exercises the entire repo end-to-end.
    with no agent state.
 2. **Restore the agent:**
    ```bash
-   # as the host user, after the host hermes CLI exists (4A step 6 installs it)
+   # as the host user — install the host hermes CLI first (4A step 6):
+   curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+   export PATH="$HOME/.local/bin:$PATH"   # this shell may not see it yet
    hermes import ~/qw-backup-<date>.zip --force
    # workspace: clone its repos back into ~/hermes-workspace/
    # host identity:

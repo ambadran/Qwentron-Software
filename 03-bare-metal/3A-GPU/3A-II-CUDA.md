@@ -22,7 +22,7 @@ export PATH=/usr/local/cuda-13.1/bin${PATH:+:${PATH}}
 ```bash
 export LIBRARY_PATH=/usr/local/cuda-13.1/lib64${LIBRARY_PATH:+:${LIBRARY_PATH}}
 ```
-(The llama.cpp build below works with PATH alone — CMake finds the toolkit.)
+(The llama.cpp build in 3B-I works with PATH alone — CMake finds the toolkit.)
 
 Apply it in your current session — `~/.bash_aliases` only loads in new
 interactive shells, so an already-open shell won't see it:

@@ -131,8 +131,8 @@ step 3) must obtain a certificate for your domain. HTTP-01 is
 impossible (no public IP), so two options:
 
 - **Option A — DNS-01 via your Cloudflare token (recommended).** Enter your
-  CF API token in Coolify's TLS/provider settings. Same mechanism your caddy
-  uses today (Caddyfile `tls { dns cloudflare ... }`): a TXT record in your
+  CF API token in Coolify's TLS/provider settings. Same mechanism Pathway 1's
+  Caddyfile uses (`tls { dns cloudflare ... }`): a TXT record in your
   zone, signed by Let's Encrypt, auto-renewed. Clean https on every device.
 - **Option B — self-signed (zero extra setup).** Turn Let's Encrypt off for
   the domain in Coolify; traefik serves a self-signed cert. Fine for a
@@ -199,7 +199,7 @@ image (built once, ~3–5 min). For a **restored** agent (4C): run
    curl -s http://127.0.0.1:9377/health
    curl -s -H "Authorization: Bearer ***" http://127.0.0.1:11235/health | head -5
    ```
-3. Test the domain **before** moving DNS**: point `<domain>` at the AI
+3. Test the domain **before moving DNS**: point `<domain>` at the AI
    host's NetBird IP in your laptop's hosts file, open `https://<domain>`,
    log in.
 4. Functional tests in the WebUI (same as 4A step 11): web_search returns real
