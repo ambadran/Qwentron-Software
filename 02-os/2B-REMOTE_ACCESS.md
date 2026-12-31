@@ -10,23 +10,30 @@ ssh-keygen -R <server's static IP>
 ```
 Removes any stale host key for that address from `~/.ssh/known_hosts` before the first connection — prevents a host-key-mismatch prompt.
 
-Then, optionally (recommended):
+Then (mandatory — do this BEFORE disabling password auth; it is your escape
+hatch if the key setup is wrong):
 ```bash
 ssh-copy-id <user>@<server's static IP>
 ```
 Copies your public key into the server's `~/.ssh/authorized_keys`. Use an **ed25519** keypair (the modern `ssh-keygen` default). From here you can unplug the display and keyboard and work from your own machine.
 
 ## 2. On the server — disable password authentication
+
+sshd reads `/etc/ssh/sshd_config.d/*.conf` at the **top** of `sshd_config`,
+and the **first** matching directive wins. A fresh Ubuntu Server install ships
+`50-cloud-init.conf` with `PasswordAuthentication yes` — lines appended below
+the `Include` line are silently ignored. Harden in a drop-in that sorts first:
 ```bash
-sudo vim /etc/ssh/sshd_config
-```
-```
+sudo tee /etc/ssh/sshd_config.d/00-hardening.conf <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+EOF
+sudo sshd -t && sudo systemctl reload ssh
 ```
-(Use `nano` instead of `vim` if you don't use vim.)
+Verify the **effective** config (not the file):
 ```bash
-sudo systemctl restart ssh
+sudo sshd -T | grep -iE '^(passwordauthentication|kbdinteractiveauthentication)'
+# must print: passwordauthentication no / kbdinteractiveauthentication no
 ```
 ⚠ Open a **second** SSH session (key-based, over the LAN) and confirm it works *before* closing the console session. Lockout risk.
 
@@ -66,17 +73,17 @@ sudo ufw default deny incoming
 sudo ufw default allow outgoing
 
 # SSH — from the LAN, and from anywhere over NetBird (wt0)
-sudo ufw allow 22 from 192.168.1.0/24
-sudo ufw allow 22 on wt0
+sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp
+sudo ufw allow in on wt0 to any port 22 proto tcp
 
 # llama-swap — LAN, NetBird, and the Hermes docker bridge (phase 4)
-sudo ufw allow 9931 from 192.168.1.0/24
-sudo ufw allow 9931 on wt0
-sudo ufw allow 9931/tcp from 172.19.0.0/16    # Hermes containers to llama-swap
+sudo ufw allow from 192.168.1.0/24 to any port 9931 proto tcp
+sudo ufw allow in on wt0 to any port 9931 proto tcp
+sudo ufw allow from 172.19.0.0/16 to any port 9931 proto tcp   # Hermes containers to llama-swap
 
 # Reverse proxy (phase 4) — HTTP/HTTPS on the NetBird interface
-sudo ufw allow 443/tcp on wt0
-sudo ufw allow 80/tcp on wt0
+sudo ufw allow in on wt0 to any port 80 proto tcp
+sudo ufw allow in on wt0 to any port 443 proto tcp
 
 sudo ufw enable
 sudo ufw status numbered
@@ -85,7 +92,7 @@ sudo ufw status numbered
 - Run this **after** the NetBird steps: `wt0` only exists once NetBird is up, and the SSH allows are in place before `ufw enable`, so you cannot lock yourself out (you are already in via LAN SSH). If `ufw` is missing: `sudo apt install -y ufw` first.
 - `192.168.1.0/24` = the LAN subnet (X99 profile) — substitute your own. `172.19.0.0/16` = the Hermes docker bridge network (set in the phase 4 compose).
 - "Anywhere on `wt0`" = any device on your NetBird network. NetBird membership is already key-gated, so that is your own fleet only.
-- UFW creates the IPv6 counterparts of the `on wt0` rules automatically (they appear in `status numbered`); the LAN and docker rules are IPv4-only (their sources are v4 CIDRs).
+- ufw applies each rule to both IPv4 and IPv6 by default — no separate v6 rules needed. Rules whose source is a v4 CIDR (the LAN and docker-bridge rules) have no v6 counterpart, which is why `status numbered` shows 11 rows for these 7 rules (the four `on wt0` rules each appear twice).
 
 ## 5. (Optional, personal) Dotfiles
 If you keep a personal dotfiles repo (tmux/vim/terminal tooling), install it here — it is not part of the AI stack:

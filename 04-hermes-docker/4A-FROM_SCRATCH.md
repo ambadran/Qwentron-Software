@@ -262,6 +262,12 @@ identity files".
 
 ## Step 10 — Start the stack
 
+> Pre-flight: the compose bind-mounts `/usr/bin/gh` and `~/.gitconfig`
+> (steps 0 and 8). If either is missing, Docker silently creates an empty
+> **directory** at that path on first start, breaking gh and git on both host
+> and container. Verify:
+> `test -f /usr/bin/gh && git config --global user.name >/dev/null`
+
 ```bash
 cd ~/docker/hermes
 docker compose up -d
@@ -272,8 +278,11 @@ docker compose logs -f hermes-agent   # watch first boot; Ctrl-C when settled
 ## Step 11 — Verification gates (each must pass before you trust the layer)
 
 ```bash
-# 1. LLM (assumed, but confirm)
-curl -s http://172.17.0.1:9931/v1/models | head -5
+# 1. LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
+docker compose exec hermes-agent curl -sf http://172.17.0.1:9931/health
+# If that fails on a fresh install: point model.base_url at
+# http://172.19.0.1:9931/v1 — the container's own bridge gateway.
+# llama-swap listens on 0.0.0.0:9931, so either address works.
 
 # 2. camofox (health + browser connected)
 curl -s -H "Authorization: Bearer $CAMOFOX_API_KEY" http://127.0.0.1:9377/health

@@ -53,9 +53,10 @@ don't want to buy a Pi or rent a VPS.
 - Pi UFW (defense in depth — pattern from `02-os/2B-REMOTE_ACCESS.md` §4):
   ```bash
   sudo ufw default deny incoming && sudo ufw default allow outgoing
-  sudo ufw allow from 192.168.1.0/24 to any port 22        # LAN
-  sudo ufw allow 22 on wt0                                  # NetBird
-  sudo ufw allow 80,443 from 100.64.0.0/10                 # NetBird → Coolify dashboard (Pi's traefik)
+  sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp    # LAN
+  sudo ufw allow in on wt0 to any port 22 proto tcp              # NetBird
+  sudo ufw allow in on wt0 to any port 80 proto tcp              # NetBird → Coolify dashboard (Pi's traefik)
+  sudo ufw allow in on wt0 to any port 443 proto tcp             # NetBird → Coolify dashboard (Pi's traefik)
   sudo ufw enable
   ```
 
@@ -71,6 +72,17 @@ Cloudflare's proxy can never reach them.
 
 ## Step 3 — Coolify: host, repo, resource
 
+0. **AI host prerequisites (over SSH, before anything else):** install the
+   gh CLI (the exact commands from `4A-FROM_SCRATCH.md` step 0) and set the
+   global git identity:
+   ```bash
+   git config --global user.name "<your name>"
+   git config --global user.email "<your email>"
+   ```
+   Why: the compose bind-mounts `/usr/bin/gh` and `~/.gitconfig` — if either
+   is missing, Docker silently creates an empty **directory** at that path on
+   first start, breaking gh and git on both host and container (and a stray
+   `/usr/bin/gh` directory also breaks later `apt` installs).
 1. **Add the AI host as a server** (Settings ▸ Servers): address = its
    **LAN** IP (the Pi manages it directly over the home LAN — this
    management link never crosses NetBird), auth = an SSH key you add to the
@@ -149,12 +161,22 @@ image (built once, ~3–5 min). For a **restored** agent (4C): run
 
 ## Step 8 — Deploy + verification gates
 
+0. On the AI host — pre-deploy gate (the compose bind-mounts these host
+   files; see step 3.0):
+   ```bash
+   test -f /usr/bin/gh && git config --global user.name >/dev/null \
+     || echo "MISSING prerequisites: install gh + set git identity (step 3.0)"
+   ```
 1. Deploy in Coolify → all 4 services green.
 2. On the AI host:
    ```bash
-   curl -s http://172.17.0.1:9931/v1/models | head -5
-   curl -s -H "Authorization: Bearer $CAMOFOX_API_KEY" http://127.0.0.1:9377/health
-   curl -s -H "Authorization: Bearer $CRAWL4AI_API_TOKEN" http://127.0.0.1:11235/health | head -5
+   # LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
+   docker exec hermes-agent curl -sf http://172.17.0.1:9931/health
+   # If that fails on a fresh install: point model.base_url at
+   # http://172.19.0.1:9931/v1 — the container's own bridge gateway.
+   # llama-swap listens on 0.0.0.0:9931, so either address works.
+   curl -s -H "Authorization: Bearer ***" http://127.0.0.1:9377/health
+   curl -s -H "Authorization: Bearer ***" http://127.0.0.1:11235/health | head -5
    ```
 3. Test the domain **before** moving DNS**: point `<domain>` at the AI
    host's NetBird IP in your laptop's hosts file, open `https://<domain>`,
