@@ -284,7 +284,11 @@ docker compose logs -f hermes-agent   # watch first boot; Ctrl-C when settled
 ## Step 11 — Verification gates (each must pass before you trust the layer)
 
 ```bash
-set -a; . ~/docker/hermes/.env; set +a   # shell vars for the gates below
+# shell vars for the gates below — compose .env if present (fresh flow),
+# hermes .env otherwise (the --verify/restore flow may only have that one)
+for f in "$HOME/docker/hermes/.env" "$HOME/.hermes/.env"; do
+  [ -f "$f" ] && set -a && . "$f" && set +a
+done
 
 # 1. LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
 docker compose exec hermes-agent curl -sf http://172.17.0.1:9931/health

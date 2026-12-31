@@ -16,7 +16,7 @@
 #   6.  Installs + enables the three web-provider plugins (skipped if present)
 #   7.  Writes ~/.hermes/gh-config/hosts.yml (only if missing)
 #   8.  Sets the global git identity (only if unset)
-#   9.  Creates the ~/hermes-workspace skeleton (only if missing)
+#   9.  Creates the ~/hermes-workspace + ~/.hermes/uv-cache skeletons (only if missing)
 #  10.  Builds the pinned camofox image (only if missing)
 #
 # Usage (on the AI host, as the host user who owns ~/.hermes):
@@ -239,7 +239,7 @@ if [[ $VERIFY_ONLY -eq 0 ]]; then
 fi
 
 say "7. workspace ($WORKSPACE)"
-[[ $VERIFY_ONLY -eq 0 ]] && mkdir -p "$WORKSPACE/projects"
+[[ $VERIFY_ONLY -eq 0 ]] && mkdir -p "$WORKSPACE/projects" "$HERMES_HOME/uv-cache"  # both are compose bind sources — Docker would root:root them
 if [[ -f "$HERMES_HOME/SOUL.md" && -f "$HERMES_HOME/memories/USER.md" && -f "$WORKSPACE/.hermes.md" ]]; then
   pass "identity files present (SOUL.md, memories/USER.md, workspace .hermes.md)"
 else

@@ -89,7 +89,10 @@ Cloudflare's proxy can never reach them.
    AI host. Coolify *validates* the server — this may install Docker and
    **restart the Docker service** (all containers blip briefly; bare-metal
    llama-swap is unaffected). On a fresh machine this happens before anything
-   is running — zero impact.
+   is running — zero impact. After validation, make sure your AI-host user
+   can use the docker socket (Coolify's Docker install doesn't add you):
+   `sudo usermod -aG docker <user>`, then re-login — the bootstrap's camofox
+   build and the step 8 gate commands need it.
 2. **Add this GitHub repo** with a **fine-grained read-only PAT** (no write
    tokens — pushes stay human-only).
 3. **New application:** this repo (branch `main`),
@@ -147,9 +150,15 @@ already cover everything:
   `sudo ufw allow from <pi-ip> to any port 22 && sudo ufw reload`.
 - **Your devices → webui (443)**: covered by the existing `80/443 on wt0`
   (NetBird) rule — it now serves `coolify-proxy` instead of caddy.
-- **8787** stays deliberately firewalled out (no rule): the TLS edge on the
-  same host reaches it over local/bridge traffic, which UFW does not filter;
-  remote sources must come in through 443.
+- **8787** needs no UFW rule — but know the mechanism: Docker-published
+  ports are handled in Docker's own iptables chains and never reach UFW's
+  INPUT chain, so **UFW cannot close a published port**. That is why the
+  compose binds webui to `127.0.0.1:8787` (loopback only): remote sources
+  genuinely cannot reach it, and the TLS edge on the same host reaches webui
+  on the container network (`reverse_proxy hermes-webui:8787`), not via the
+  host interface. If you ever need remote API access, add it through the
+  TLS edge (443) — or a scoped `DOCKER-USER` iptables rule, never by
+  publishing the port on 0.0.0.0.
 
 ## Step 7 — Bootstrap on the AI host
 
@@ -162,15 +171,25 @@ image (built once, ~3–5 min). For a **restored** agent (4C): run
 ## Step 8 — Deploy + verification gates
 
 0. On the AI host — pre-deploy gate (the compose bind-mounts these host
-   files; see step 3.0):
+   files AND directories; see step 3.0). Docker creates any missing bind
+   source as **root:root** — so the directories must exist, user-owned,
+   before the first deploy:
    ```bash
    test -f /usr/bin/gh && git config --global user.name >/dev/null \
      || echo "MISSING prerequisites: install gh + set git identity (step 3.0)"
+   mkdir -p ~/hermes-workspace ~/.hermes/uv-cache   # bind sources, user-owned
+   docker images camofox-browser --format '{{.Repository}}:{{.Tag}}' \
+     | grep -q camofox-browser:31376c27 \
+     || echo "MISSING camofox image — build it first (4A Step 3; a --verify bootstrap does not build it)"
    ```
 1. Deploy in Coolify → all 4 services green.
 2. On the AI host:
    ```bash
-   set -a; . ~/docker/hermes/.env; set +a   # shell vars for the gates below
+   # shell vars for the gates below — compose .env if present (fresh flow),
+   # hermes .env otherwise (the --verify/restore flow may only have that one)
+   for f in "$HOME/docker/hermes/.env" "$HOME/.hermes/.env"; do
+     [ -f "$f" ] && set -a && . "$f" && set +a
+   done
    # LLM — from INSIDE the container (this exercises the docker bridge + UFW path)
    docker exec hermes-agent curl -sf http://172.17.0.1:9931/health
    # If that fails on a fresh install: point model.base_url at

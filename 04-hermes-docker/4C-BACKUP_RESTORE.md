@@ -66,8 +66,13 @@ cd ~/hermes-workspace/projects && git add -A && git commit -m "..." && git push
 This flow also exercises the entire repo end-to-end.
 
 1. **Phases 1–3, strictly from this repo.** BIOS → OS + remote access → GPU /
-   CUDA / llama.cpp / llama-swap. The new machine is now a verified AI host with
-   no agent state.
+   CUDA / llama.cpp / llama-swap. During 3B-II, copy the GGUF + mmproj from
+   your backup drive to `~/local_models/` (same paths as phase 3's llama-swap
+   config) BEFORE `sudo systemctl enable llama-swap && sudo reboot` — the
+   boot-time `hooks.on_startup.preload` wants the weights to be there (a
+   missing model only fails the preload and cold-loads the first request,
+   but the ordering costs nothing). The new machine is now a verified AI host
+   with no agent state.
 2. **Restore the agent:**
    ```bash
    # as the host user, after the host hermes CLI exists (4A step 6 installs it)
@@ -76,17 +81,20 @@ This flow also exercises the entire repo end-to-end.
    # host identity:
    tar xzf host-identity-<date>.tar.gz -C ~
    chown -R $(id -un):$(id -gn) ~/.hermes ~/hermes-workspace ~/.gitconfig ~/.ssh
+   # bind-mount sources must exist, user-owned (Docker creates missing ones as root:root)
+   mkdir -p ~/hermes-workspace ~/.hermes/uv-cache
+   # camofox image — the --verify step below does NOT build it:
+   docker images camofox-browser --format '{{.Repository}}:{{.Tag}}' \
+     | grep -q camofox-browser:31376c27 || echo "build it per 4A Step 3 first"
    ```
-3. **Model:** copy the GGUF + mmproj from your backup drive to
-   `~/local_models/` (same paths as phase 3's llama-swap config).
-4. **Bootstrap verify:**
+3. **Bootstrap verify:**
    `04-hermes-docker/bootstrap/hermes-bootstrap.sh --verify`
    — after a clean restore this is a no-op; it reports anything the zip didn't
    cover and full mode fills gaps.
-5. **Deploy the stack:** pathway 1 (`docker compose up -d`, 4A step 10) or
+4. **Deploy the stack:** pathway 1 (`docker compose up -d`, 4A step 10) or
    Coolify (4B steps 3–8 — add the new machine as the Coolify host, same env
    values, same compose).
-6. **Verification gates** (4A step 11 / 4B step 8) — the new machine should be
+5. **Verification gates** (4A step 11 / 4B step 8) — the new machine should be
    indistinguishable from the old one: same memory, same skills, same
    sessions, same web behavior.
 

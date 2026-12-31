@@ -45,6 +45,11 @@ sudo systemctl enable llama-swap.service
 sudo reboot
 ```
 
+> **If the model weights are not in `~/local_models/` yet:** the boot-time
+> preload fails harmlessly — llama-swap keeps running and the first request
+> cold-loads the weights. Copy them, then `sudo systemctl restart
+> llama-swap` to get the warm boot.
+
 ## Verify
 ```bash
 systemctl status llama-swap.service     # active (running)
