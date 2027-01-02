@@ -26,6 +26,7 @@ services:
     # Built once from the pinned commit (see ../bootstrap/hermes-bootstrap.sh);
     # Coolify deploys the image, it does not build it.
     image: camofox-browser:31376c27
+    pull_policy: never
     restart: unless-stopped
     environment:
       - CAMOFOX_API_KEY=${CAMOFOX_API_KEY:?}
