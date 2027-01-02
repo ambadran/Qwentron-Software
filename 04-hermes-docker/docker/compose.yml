@@ -66,12 +66,12 @@ services:
       - CRAWL4AI_URL=http://crawl4ai:11235
       - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:?}
     volumes:
-      - ${HOST_HOME:?}/.hermes:/home/hermes/.hermes
-      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermes/.config/gh
+      - /srv/qwentron/hermes:/home/hermes/.hermes
+      - /srv/qwentron/hermes/gh-config:/home/hermes/.config/gh
       - hermes-agent-src:/opt/hermes
-      - ${HOST_HOME:?}/hermes-workspace:/workspace
-      - ${HOST_HOME:?}/.gitconfig:/home/hermes/.gitconfig
-      - /usr/bin/gh:/usr/local/bin/gh:ro    # host gh binary (adjust path if different)
+      - /srv/qwentron/workspace:/workspace
+      - /srv/qwentron/gitconfig:/home/hermes/.gitconfig
+      - /usr/bin/gh:/usr/local/bin/gh:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -109,14 +109,14 @@ services:
       - API_SERVER_KEY=${API_SERVER_KEY:?}
       - HERMES_SKIP_CHMOD=1
     volumes:
-      - ${HOST_HOME:?}/.hermes:/home/hermes/.hermes
-      - ${HOST_HOME:?}/.hermes:/home/hermeswebui/.hermes
-      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermes/.config/gh
-      - ${HOST_HOME:?}/.hermes/gh-config:/home/hermeswebui/.config/gh
-      - ${HOST_HOME:?}/.hermes/uv-cache:/uv_cache
+      - /srv/qwentron/hermes:/home/hermes/.hermes
+      - /srv/qwentron/hermes:/home/hermeswebui/.hermes
+      - /srv/qwentron/hermes/gh-config:/home/hermes/.config/gh
+      - /srv/qwentron/hermes/gh-config:/home/hermeswebui/.config/gh
+      - /srv/qwentron/hermes/uv-cache:/uv_cache
       - hermes-agent-src:/opt/hermes
-      - ${HOST_HOME:?}/hermes-workspace:/workspace
-      - ${HOST_HOME:?}/.gitconfig:/home/hermeswebui/.gitconfig
+      - /srv/qwentron/workspace:/workspace
+      - /srv/qwentron/gitconfig:/home/hermeswebui/.gitconfig
       - /usr/bin/gh:/usr/local/bin/gh:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
